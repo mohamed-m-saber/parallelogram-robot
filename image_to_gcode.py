@@ -42,10 +42,12 @@ MIN_AREA = 25          # px², smaller black specks / white holes are left out
 SMOOTH = 5             # px, moving average along the outlines (removes pixel steps)
 SIMPLIFY_PX = 0.6      # px, outline simplification
 TOL_MM, MIN_STROKE_MM = 0.05, 0.3   # final simplification and shortest stroke kept (as fit_gcode.py)
-STENCIL_SKIN = 0.62                # stencil, photos: darker than this × the face's skin tone is black
-STENCIL_SHADOW = 0.10, 0.10        # … and darker than the surroundings (blur: × face width) by this × skin tone
-STENCIL_FACE_MM = 0.3, 1.0         # … head: shapes smoothed (mm), shapes and holes smaller than this (mm)² left out
-STENCIL_CLOTHES_MM = 0.5, 4.0      # … below the chin: only big dark shapes
+STENCIL_SKIN = 0.5                 # stencil, photos: darker than this × the face's skin tone is black
+STENCIL_SHADOW = 0.10, 0.25        # … and darker than the surroundings (blur: × face width) by this × skin tone
+STENCIL_FINE = 0.03, 0.10          # … and fine dark details (eyelids, iris, nostrils, mouth line, a scarf's checks):
+                                   #     darker than their close surroundings (blur: × face width) by this × skin tone
+STENCIL_FACE_MM = 0.15, 0.6        # … head: shapes smoothed (mm), shapes and holes smaller than this (mm)² left out
+STENCIL_CLOTHES_MM = 0.25, 1.2     # … below the chin (patterns kept)
 STENCIL_DENSE = 0.45, 0.6, 2.5     # stencil, drawings: where lines cover more than this share (within mm),
                                    # areas wider than this (mm) become solid black (hair, beard)
 FACE_MODEL = os.path.join(HERE, "face_detection_yunet.onnx")   # face finder (OpenCV Zoo YuNet, MIT licence)
@@ -146,13 +148,14 @@ def _dense_areas(black, px_per_mm):
 
 def _photo_stencil(gray, face, person, px_per_mm):
     """Stencil, photos with a face: in the head, the parts darker than the skin tone or than their
-    surroundings (brows, eyes, nostrils, beard, shadows) as solid shapes; below the chin only big dark ones."""
+    surroundings (brows, eyes, nostrils, beard, shadows) as solid shapes; below the chin the same (clothes, patterns)."""
     H, W = gray.shape
     fx, fy, fw, fh = face
     skin = float(np.median(gray[int(fy + fh / 4):int(fy + 3 * fh / 4), int(fx + fw / 4):int(fx + 3 * fw / 4)]))
     g = gray.astype(np.float32)
     dark = g < STENCIL_SKIN * skin
     shadow = g < cv2.GaussianBlur(g, (0, 0), STENCIL_SHADOW[0] * fw) - STENCIL_SHADOW[1] * skin
+    shadow |= g < cv2.GaussianBlur(g, (0, 0), STENCIL_FINE[0] * fw) - STENCIL_FINE[1] * skin
     yy, xx = np.mgrid[:H, :W]
     head = ((xx - fx - fw / 2) / (0.66 * fw)) ** 2 + ((yy - fy - 0.42 * fh) / (0.9 * fh)) ** 2 < 1   # hair, face, beard
     body = yy > fy + 1.05 * fh
@@ -160,7 +163,7 @@ def _photo_stencil(gray, face, person, px_per_mm):
         head &= person; body &= person
     (s1, a1), (s2, a2) = STENCIL_FACE_MM, STENCIL_CLOTHES_MM
     return (_clean(head & (dark | shadow), s1 * px_per_mm, (a1 * px_per_mm) ** 2)
-            | _clean(body & dark, s2 * px_per_mm, (a2 * px_per_mm) ** 2))
+            | _clean(body & (dark | shadow), s2 * px_per_mm, (a2 * px_per_mm) ** 2))
 
 
 def _black_mask(data, dark_percent, stencil=False, size_mm=100.0):
