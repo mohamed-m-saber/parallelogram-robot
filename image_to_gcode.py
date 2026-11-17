@@ -178,6 +178,8 @@ def _black_mask(data, dark_percent, stencil=False, size_mm=100.0):
         alpha = img[..., 3] > 128
         img = img[..., :3].copy()
         img[~alpha] = 255                                         # transparent = white
+        if alpha.mean() > 0.99:                                   # nothing transparent (a plain photo saved as PNG):
+            alpha = None                                          # not a cut-out person, find the person as usual
     img = _cut_out_screenshot(img)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
