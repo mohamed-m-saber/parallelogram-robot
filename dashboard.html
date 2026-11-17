@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Control</title>
+<link rel="icon" href="icon.png">
+<style>
+/* ══════════════ Robox / GuideBot theme ══════════════ */
+:root {
+  --red: #ed1c24;
+  --red-press: #d31920;
+  --red-hover: #ff4d4d;
+  --red-tint: rgba(237, 28, 36, 0.10);
+  --red-edge: rgba(237, 28, 36, 0.35);
+  --red-text: #ff8a8e;
+  --body-bg: linear-gradient(-45deg, #000000, #520000, #000000, #800000);
+  --sidebar-bg: rgba(5, 5, 5, 0.78);
+  --bg-card: rgba(12, 10, 10, 0.84);
+  --bg-modal: #0a0a0a;
+  --bg-legend: #111111;
+  --bg-input: rgba(255, 255, 255, 0.05);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-fill: rgba(255, 255, 255, 0.06);
+  --bg-well: rgba(0, 0, 0, 0.4);
+  --bg-soft: rgba(255, 255, 255, 0.03);
+  --divider: rgba(255, 255, 255, 0.05);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --scroll-thumb: rgba(255, 255, 255, 0.15);
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.35);
+  --shadow-modal: 0 24px 48px rgba(0, 0, 0, 0.6);
+  --overlay: rgba(0, 0, 0, 0.7);
+  --text-main: #ffffff;
+  --text-secondary: #9a9a9a;
+  --text-muted: #5f5f5f;
+  --ok: #4ade80;
+  --err: #ff5a5f;
+  --warn: #fbbf24;
+  --info: #38bdf8;
+  --delay: #f2c36b;
+  --ok-rgb: 74, 222, 128;
+  --info-rgb: 56, 189, 248;
+  --delay-rgb: 242, 195, 107;
+  --radius: 12px;
+  --radius-sm: 8px;
+  color-scheme: dark;
+}
+/* White mode: the warm light palette of the Robox kiosk apps */
+:root[data-theme="light"] {
+  --red-tint: rgba(237, 28, 36, 0.07);
+  --red-edge: rgba(237, 28, 36, 0.30);
+  --red-text: #c8161d;
+  --body-bg: linear-gradient(-45deg, #f5f0eb, #fbe9e7, #f5f0eb, #f8dcda);
+  --sidebar-bg: rgba(252, 249, 245, 0.88);
+  --bg-card: rgba(252, 249, 245, 0.85);
+  --bg-modal: #fcf9f5;
+  --bg-legend: #fcf9f5;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.05);
+  --bg-fill: rgba(0, 0, 0, 0.03);
+  --bg-well: rgba(255, 255, 255, 0.7);
+  --bg-soft: rgba(0, 0, 0, 0.025);
+  --divider: rgba(0, 0, 0, 0.06);
+  --border: rgba(0, 0, 0, 0.10);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --scroll-thumb: rgba(0, 0, 0, 0.18);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.07);
+  --shadow-modal: 0 24px 48px rgba(0, 0, 0, 0.18);
+  --overlay: rgba(28, 25, 23, 0.35);
+  --text-main: #1c1917;
+  --text-secondary: #78716c;
+  --text-muted: #a8a29e;
+  --ok: #16a34a;
+  --err: #dc2626;
+  --warn: #d97706;
+  --info: #0284c7;
+  --delay: #b45309;
+  --ok-rgb: 22, 163, 74;
+  --info-rgb: 2, 132, 199;
+  --delay-rgb: 180, 83, 9;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  display: flex; margin: 0; height: 100vh; overflow: hidden;
+  font-family: "Axiforma", "Segoe UI", Arial, sans-serif; font-size: 13px;
+  color: var(--text-main);
+  background: var(--body-bg);
+  background-size: 400% 400%;
+  animation: gradientBG 40s ease infinite;
+}
+@keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Sidebar ── */
+#sidebar {
+  width: 210px; flex-shrink: 0; padding: 18px 14px; display: flex; flex-direction: column; gap: 6px;
+  background: var(--sidebar-bg); border-right: 1px solid var(--border);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); overflow-y: auto;
+}
+.brand { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.brand-mark { width: 36px; height: 33px; flex-shrink: 0; display: block; filter: drop-shadow(0 0 8px rgba(237, 28, 36, 0.45)); }
+.brand-word { height: 22px; width: auto; display: block; color: var(--text-main); margin-bottom: 3px; }
+.brand-sub { font-size: 10px; color: var(--text-secondary); letter-spacing: 1px; }
+#theme-btn { margin: 0 0 0 auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+#theme-btn svg { width: 18px; height: 18px; display: block; }
+.quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.quick-actions .btn-feedback { grid-column: 1 / -1; }
+.quick-actions button { margin: 0; padding: 9px 4px; font-weight: 700; letter-spacing: 1px; }
+.status-box { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-soft); font-size: 11px; }
+#board-status { color: var(--text-secondary); }
+#motor-status { margin-top: 3px; }
+#last-msg { margin-top: 3px; color: var(--text-secondary); overflow-wrap: anywhere; }
+#last-msg:empty, #motor-status:empty { display: none; }
+.nav-label { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; margin: 12px 4px 2px; }
+.nav-btn {
+  display: flex; justify-content: flex-start; width: 100%; margin: 0; padding: 9px 12px; text-align: left; font-size: 13px; font-weight: 500;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--text-secondary);
+}
+.nav-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-main); border-color: transparent; }
+.nav-btn.active { background: var(--red-tint); border-color: var(--red-edge); color: var(--text-main); box-shadow: inset 3px 0 0 var(--red); }
+.nav-btn.quit { justify-content: center; text-align: center; border-color: var(--border); }
+.nav-spacer { flex: 1; min-height: 16px; }
+
+/* ── Main area ── */
+#main { padding: 18px 22px; flex: 1; display: flex; flex-direction: column; overflow-y: auto; min-width: 0; }
+.page { display: none; flex: 1; flex-direction: column; }
+.page.active { display: flex; flex-direction: column; animation: fadeIn 0.25s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+h2 { margin: 0 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.5px; display: flex; align-items: center; gap: 10px; }
+h2 button { margin: 0 0 0 4px; height: 24px; padding: 0 10px; font-size: 11px; letter-spacing: 0; border-radius: 50px; }
+h2 button .ic { width: 12px; height: 12px; margin-right: 5px; }
+h2::before { content: ""; width: 4px; height: 20px; border-radius: 2px; background: var(--red); }
+p { color: var(--text-secondary); line-height: 1.6; }
+b { color: var(--text-main); }
+.hint { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+.back-row { margin-top: 12px; }
+
+/* ── Cards (fieldsets) ── */
+fieldset {
+  position: relative; margin: 6px 0; padding: 10px 14px 12px; min-width: 0;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+legend {
+  font-size: 11px; font-weight: 700; color: var(--text-main); letter-spacing: 0.5px;
+  padding: 3px 10px; background: var(--bg-legend); border: 1px solid var(--red-edge); border-radius: 50px;
+}
+.welcome-card { padding: 28px 32px; overflow: hidden; }
+
+/* ── Home page ── */
+#home.active { justify-content: center; align-items: center; }
+#home .hero { width: min(520px, 100%); margin: 0; }
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 32px 24px 26px; }
+.hero-logo { color: var(--text-main); }
+.hero-logo svg { width: 240px; max-width: 100%; height: auto; display: block; }
+.hero-title { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; margin-top: 6px; }
+.hero-sub { color: var(--text-secondary); max-width: 460px; line-height: 1.6; }
+.welcome-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--red), transparent); }
+
+/* ── Form controls ── */
+label { margin-right: 3px; color: var(--text-secondary); }
+input, select, textarea {
+  font-family: inherit; font-size: 13px; color: var(--text-main);
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input { width: 72px; margin-right: 6px; padding: 5px 7px; }
+select { padding: 5px 7px; margin-right: 6px; }
+select option { background: var(--bg-modal); color: var(--text-main); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px var(--red-tint); }
+input[type="number"] { width: 70px; }
+input[type="checkbox"] { width: auto; margin: 0 4px 0 0; accent-color: var(--red); vertical-align: middle; }
+input[readonly] { background: var(--bg-soft); color: var(--text-secondary); }
+input:disabled { opacity: 0.45; }
+input.wide { width: 90px; }
+
+/* ── Dropdowns (built over the hidden <select>, see enhanceSelect) ── */
+.dd { position: relative; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.field .dd { display: block; margin: 0; }
+.dd select { display: none; }
+.dd-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 90px; height: 32px;
+  margin: 0; padding: 0 10px; font-size: 13px; font-weight: 500; text-align: left; color: var(--text-main);
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.dd-btn:hover:not(:disabled) { background: var(--bg-input); border-color: var(--red); }
+.dd.open .dd-btn { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-tint); }
+.dd-btn svg { width: 12px; height: 12px; flex-shrink: 0; color: var(--text-secondary); transition: transform 0.2s; }
+.dd.open .dd-btn svg { transform: rotate(180deg); }
+.dd-menu {
+  display: none; position: fixed; z-index: 200; padding: 4px; max-height: 260px; overflow-y: auto;
+  background: var(--bg-modal); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-modal);
+}
+.dd-menu.open { display: block; animation: fadeIn 0.15s ease-out; }
+.dd-opt {
+  display: block; width: 100%; margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap;
+  color: var(--text-main); background: transparent; border: none; border-radius: 6px;
+}
+.dd-opt:hover:not(:disabled) { background: var(--bg-hover); border: none; }
+.dd-opt.selected { background: var(--red-tint); color: var(--red-text); box-shadow: inset 2px 0 0 var(--red); }
+
+/* ── Icons (sprite at the top of <body>) ── */
+.ic { width: 14px; height: 14px; flex-shrink: 0; vertical-align: middle; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav-btn .ic, .modal-title .ic { margin: 0 0 0 4px; }
+.saved-del .ic { margin: 0; width: 12px; height: 12px; }
+
+/* ── Buttons ── */
+button {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
+  font-family: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; margin: 2px; cursor: pointer;
+  color: var(--text-main); background: var(--bg-fill); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); transition: all 0.2s ease;
+}
+button:hover:not(:disabled) { background: rgba(237, 28, 36, 0.12); border-color: var(--red); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 4px 15px rgba(237, 28, 36, 0.3); }
+.btn-primary:hover:not(:disabled) { background: var(--red-press); border-color: var(--red-press); box-shadow: 0 6px 20px rgba(237, 28, 36, 0.45); }
+.btn-pill { border-radius: 50px; padding: 8px 18px; letter-spacing: 0.5px; }
+.btn-stop { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 18px rgba(237, 28, 36, 0.45); }
+.btn-stop:hover:not(:disabled) { background: var(--red-hover); border-color: var(--red-hover); }
+.btn-home, .btn-success { background: rgba(var(--ok-rgb), 0.12); border-color: rgba(var(--ok-rgb), 0.5); color: var(--ok); }
+.btn-home:hover:not(:disabled), .btn-success:hover:not(:disabled) { background: rgba(var(--ok-rgb), 0.22); border-color: var(--ok); }
+.btn-feedback { background: rgba(var(--info-rgb), 0.10); border-color: rgba(var(--info-rgb), 0.45); color: var(--info); }
+.btn-feedback:hover:not(:disabled) { background: rgba(var(--info-rgb), 0.2); border-color: var(--info); }
+.btn-accent { background: var(--red-tint); border-color: var(--red-edge); color: var(--red-text); }
+.btn-accent:hover:not(:disabled) { color: var(--text-main); }
+.btn-delay { background: rgba(var(--delay-rgb), 0.12); border-color: rgba(var(--delay-rgb), 0.5); color: var(--delay); }
+.btn-delay:hover:not(:disabled) { background: rgba(var(--delay-rgb), 0.22); border-color: var(--delay); }
+.btn-danger { background: transparent; color: var(--err); border-color: var(--red-edge); }
+.btn-small { font-size: 11px; padding: 3px 9px; }
+.file-btn { cursor: pointer; margin: 2px; }
+.file-btn span {
+  display: inline-flex; align-items: center; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--text-main);
+  background: var(--bg-fill); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); transition: all 0.2s;
+}
+.file-btn:hover span { background: rgba(237, 28, 36, 0.12); border-color: var(--red); }
+
+/* ── Jogging ── */
+.jog-grid { display: grid; grid-template-columns: repeat(4, 46px); grid-template-rows: repeat(3, 36px); gap: 5px; margin: 6px 0; }
+.jog-grid button { width: 46px; height: 36px; padding: 0; margin: 0; font-size: 12px; font-weight: 700; border-radius: 10px; }
+.jog-grid .empty { width: 46px; height: 36px; }
+
+.ok  { color: var(--ok);  font-weight: bold; }
+.err { color: var(--err); font-weight: bold; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+
+/* ── Motor settings ── */
+.motors-card { padding: 8px 16px 14px; }
+.mrow { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--divider); }
+.mrow-title { width: 110px; align-self: center; font-weight: 600; color: var(--text-main); }
+.mrow .field { width: 100px; }
+.mrow button { margin: 0; height: 32px; }
+.mrow .status-text, .msg-at-btn { align-self: flex-end; min-height: 32px; display: flex; align-items: center; }
+.status-text { font-size: 11px; color: var(--text-secondary); }
+
+/* ── Sequence ── */
+#seq-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; overflow: hidden; }
+#seq-left { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+#seq-right { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; height: 100%; }
+#seq fieldset { margin: 0; padding: 14px 16px 16px; }
+.seq-card { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.field > span { font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-secondary); }
+.field input, .field select { width: 100%; margin: 0; height: 32px; }
+#seq .row { gap: 10px; align-items: flex-end; }
+#seq .row .field { width: 110px; }
+.xyz-row { display: grid; grid-template-columns: repeat(3, minmax(0, 110px)); gap: 10px; }
+.axis-card { max-width: 520px; padding: 14px 16px 16px; }
+.axis-col { display: flex; flex-direction: column; gap: 6px; }
+.axis-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.axis-btns button { margin: 0; height: 34px; padding: 0; font-weight: 700; border-radius: 10px; }
+.inc-row { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
+.inc-row .field { width: 110px; }
+.inc-row button { margin: 0; height: 32px; }
+.card-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--divider); }
+#seq-left .card-footer { margin-top: 14px; }
+.card-footer button, .btn-row button, .save-row button, #seq .row button { margin: 0; height: 32px; }
+.card-footer .btn-pill { padding: 0 18px; }
+.card-footer .spacer { flex: 1; }
+label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; }
+label.inline input[type="number"] { width: 58px; margin: 0; height: 30px; }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--text-secondary); }
+.btn-ghost:hover:not(:disabled) { color: var(--text-main); }
+.empty-state {
+  flex: 1; min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  text-align: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-soft);
+}
+.empty-state b { font-size: 13px; color: var(--text-main); }
+#seq-list { margin-bottom: 12px; }
+.seq-list {
+  flex: 1 1 auto; width: 100%; min-height: 0; max-height: calc(100vh - 230px); display: flex; flex-direction: column; overflow-y: auto;
+  background: var(--bg-well); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.seq-item { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--divider); font-size: 11px; font-family: Consolas, monospace; cursor: grab; user-select: none; }
+.seq-item:hover { background: var(--bg-soft); }
+.seq-item:last-child { border-bottom: none; }
+.seq-item.dragging { opacity: 0.35; background: var(--red-tint); }
+.seq-item.drag-over-top    { border-top: 2px solid var(--red); }
+.seq-item.drag-over-bottom { border-bottom: 2px solid var(--red); }
+.drag-handle { color: var(--text-muted); font-size: 13px; cursor: grab; padding: 0 2px; flex-shrink: 0; line-height: 1; }
+.drag-handle:hover { color: var(--text-main); }
+.seq-num { color: var(--text-muted); font-size: 10px; min-width: 14px; text-align: right; flex-shrink: 0; }
+.badge-pos   { background: rgba(var(--ok-rgb), 0.14); color: var(--ok); border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: bold; white-space: nowrap; }
+.badge-delay { background: rgba(var(--delay-rgb), 0.16); color: var(--delay); border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: bold; white-space: nowrap; }
+.seq-desc { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seq-in { width: 58px; padding: 1px 3px; margin: 0 1px; font: inherit; font-size: 11px; background: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border); border-radius: 4px; cursor: text; }
+.seq-in:focus { border-color: var(--info); outline: none; }
+.seq-in.bad { border-color: var(--err); }
+.seq-item.seq-new { background: rgba(var(--ok-rgb), 0.16); transition: background .6s; }
+.seq-item.seq-bad { background: var(--red-tint); box-shadow: inset 3px 0 0 var(--err); }
+.btn-toggle.active { background: rgba(var(--info-rgb), 0.18); color: var(--info); border-color: var(--info); }
+.del-btn { background: none; border: none; color: var(--err); font-size: 15px; cursor: pointer; line-height: 1; padding: 0 3px; margin: 0; flex-shrink: 0; }
+.del-btn:hover:not(:disabled) { background: none; opacity: 0.6; }
+.empty-note { font-size: 11px; color: var(--text-muted); padding: 8px 2px 2px; }
+#pos-status { font-size: 11px; color: var(--ok); margin-left: 6px; }
+#delay-status { font-size: 11px; color: var(--ok); }
+.saved-list { max-height: 130px; overflow-y: auto; margin: 10px 0 0; background: var(--bg-well); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.saved-item { display: flex; align-items: center; gap: 6px; padding: 6px 9px; border-bottom: 1px solid var(--divider); font-size: 11px; cursor: pointer; }
+.saved-item:last-child { border-bottom: none; }
+.saved-item:hover { background: var(--bg-hover); }
+.saved-item.selected { background: var(--red-tint); box-shadow: inset 3px 0 0 var(--red); }
+.saved-name { flex: 1; font-weight: bold; color: var(--text-main); font-family: Consolas, monospace; }
+.saved-meta { color: var(--text-secondary); font-size: 10px; white-space: nowrap; }
+.saved-del { background: none; border: none; color: var(--err); font-size: 14px; cursor: pointer; padding: 0 3px; margin: 0; line-height: 1; }
+.saved-del:hover:not(:disabled) { background: none; opacity: 0.6; }
+#save-load-status { display: block; font-size: 11px; min-height: 0; margin-top: 4px; }
+.save-row { display: flex; gap: 8px; }
+.save-row input { flex: 1; margin: 0; height: 32px; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.io-row { margin-top: 12px; border-top: 1px solid var(--divider); padding-top: 12px; display: flex; gap: 8px; }
+.io-row > button, .io-row > .import-btn { flex: 1; height: 32px; margin: 0; font-size: 12px; }
+.import-btn {
+  display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 600; color: var(--text-main);
+  background: var(--bg-fill); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); transition: all 0.2s;
+}
+.import-btn:hover { background: rgba(237, 28, 36, 0.12); border-color: var(--red); }
+#imported-file-name { width: 100%; font-size: 11px; margin: 6px 0 0; padding: 2px 0; border: none; background: transparent; box-shadow: none; color: var(--text-muted); }
+
+/* ── G-code ── */
+#gc-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+#gc-left, #gc-right { display: flex; flex-direction: column; min-height: 0; }
+.gc-card { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+#gc-text { flex: 1; min-height: 220px; width: 100%; font-family: Consolas, monospace; font-size: 12px; resize: vertical; margin-top: 6px; padding: 8px; background: var(--bg-well); }
+#gc-canvas { width: 100%; flex: 1; min-height: 260px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-well); }
+#gc-file-name { font-size: 11px; color: var(--text-secondary); }
+#gc-status { font-size: 12px; margin-top: 6px; white-space: pre-wrap; }
+#gc-summary { font-size: 11px; font-family: Consolas, monospace; margin-top: 6px; white-space: pre-wrap; color: var(--text-secondary); }
+.legend-row { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; line-height: 1.7; }
+.legend-row span { margin-right: 8px; white-space: nowrap; }
+.actions-row { margin-top: 6px; }
+
+/* ── Dialogs (password + in-app confirm/prompt) ── */
+.modal { display: none; position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); align-items: center; justify-content: center; z-index: 100; }
+.modal-card {
+  position: relative; overflow: hidden; min-width: 300px; max-width: min(460px, calc(100vw - 32px)); padding: 22px 24px;
+  background: var(--bg-modal); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-modal);
+  animation: fadeIn 0.2s ease-out;
+}
+.modal-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--red), transparent); }
+.modal-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+.modal-msg { color: var(--text-secondary); line-height: 1.6; white-space: pre-wrap; margin-bottom: 14px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
+#dlg-input { width: 100%; margin: 0; }
+#pw-input { width: 160px; }
+#pw-msg { color: var(--err); font-size: 11px; min-height: 16px; margin: 6px 0; }
+
+@media (max-width: 900px) {
+  #seq-inner, #gc-inner { grid-template-columns: 1fr; overflow: visible; }
+}
+.pl-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+.pl-table th, .pl-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.pl-table th { color: var(--text-secondary); font-weight: normal; }
+.pl-table td:first-child, .pl-table th:first-child { text-align: left; }
+.badge-io   { background: rgba(var(--info-rgb), 0.14); color: var(--info); border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: bold; white-space: nowrap; }
+.badge-cond { background: var(--red-tint); color: var(--red-text); border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: bold; white-space: nowrap; }
+.badge-ee   { background: var(--bg-fill); color: var(--text-main); border: 1px solid var(--border-strong); border-radius: 10px; padding: 0 7px; font-size: 10px; font-weight: bold; white-space: nowrap; }
+.io-note { font-size: 11px; color: var(--warn); margin-top: 4px; }
+.seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.seg button { border: none; border-radius: 0; margin: 0; background: transparent; }
+.seg button.active { background: rgba(var(--info-rgb), 0.18); color: var(--info); }
+</style>
+<script>
+  // Applied before the page draws, so it never flashes the wrong theme
+  try { if (localStorage.getItem('robox_theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 2.5"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol></svg>
+<div id="sidebar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 114 103" role="img" aria-label="Robox"><path d="M52.1716 101.046C51.5729 100.834 51.395 100.053 51.8561 99.6131C53.6601 97.8789 61.3051 98.1231 64.8485 91.6343C68.0035 85.8374 70.6975 66.7045 83.2045 74.5856C95.6063 82.4098 79.5316 110.588 52.1797 101.038L52.1716 101.046Z" fill="#ED1C24"/><path d="M9.94242 75.5626C9.82107 74.9357 10.4035 74.3902 11.0184 74.5694C13.413 75.2777 17.0211 82.0597 24.3748 81.905C30.9357 81.7584 48.7578 74.5368 48.2238 89.379C47.698 104.099 15.4031 104.181 9.94242 75.5626Z" fill="#ED1C24"/><path d="M10.7594 26.0126C11.2367 25.5973 12.0053 25.8335 12.1509 26.4522C12.7414 28.8947 8.70458 35.4325 12.523 41.7585C15.9289 47.4088 31.0489 59.3282 18.0161 66.2812C5.08031 73.1853 -11.1319 45.0803 10.7675 26.0126H10.7594Z" fill="#ED1C24"/><path d="M53.8059 1.954C54.4045 2.16568 54.5825 2.94728 54.1214 3.38693C52.3173 5.1211 44.6724 4.87685 41.129 11.3657C37.974 17.1626 35.28 36.2955 22.773 28.4144C10.3793 20.5821 26.4539 -7.59615 53.8059 1.954Z" fill="#ED1C24"/><path d="M96.0348 27.4374C96.1562 28.0643 95.5737 28.6098 94.9589 28.4307C92.5643 27.7223 88.9562 20.9403 81.6025 21.095C75.0416 21.2416 57.2195 28.4632 57.7534 13.621C58.2793 -1.09911 90.5742 -1.18053 96.0348 27.4374Z" fill="#ED1C24"/><path d="M95.2181 76.9874C94.7408 77.4027 93.9723 77.1665 93.8267 76.5478C93.2361 74.1053 97.2729 67.5675 93.4545 61.2415C90.0487 55.5912 74.9287 43.6718 87.9615 36.7188C100.897 29.8147 117.109 57.9197 95.21 76.9874H95.2181Z" fill="#ED1C24"/></svg>
+    <div><svg class="brand-word" viewBox="116 8 214 58" role="img" aria-label="Robox"><path d="M137.787 63.3013H118.711V60.8914C119.609 60.6472 120.313 60.3866 120.839 60.1017C121.357 59.8249 121.745 59.434 122.004 58.9293C122.255 58.4326 122.425 57.7976 122.497 57.0241C122.57 56.2588 122.603 55.29 122.603 54.1176V22.6012C122.603 21.4533 122.57 20.4925 122.514 19.7109C122.449 18.9293 122.295 18.2943 122.044 17.8058C121.794 17.3173 121.405 16.9184 120.88 16.6171C120.362 16.3159 119.634 16.0391 118.72 15.7948V13.3849H139.907C142.763 13.3849 145.198 13.5884 147.196 13.9874C149.194 14.3863 150.942 15.0051 152.446 15.8355C153.708 16.5194 154.768 17.3743 155.642 18.4164C156.516 19.4504 157.187 20.6635 157.656 22.0395C158.125 23.4154 158.368 25.0193 158.368 26.8512C158.368 29.2448 157.947 31.2884 157.114 32.9981C156.281 34.7079 155.148 36.1245 153.733 37.2562C152.317 38.3879 150.416 39.4544 148.045 40.4559V40.8222C149.841 41.6038 151.322 42.646 152.495 43.9486C153.668 45.2513 154.728 46.9041 155.674 48.9069L157.964 53.8814C158.983 56.1041 159.994 57.765 160.997 58.8723C162 59.9795 163.198 60.6553 164.573 60.8996V63.3095H150.586C149.178 61.3555 147.592 58.4571 145.829 54.6061L142.997 48.3533C142.148 46.497 141.42 45.1862 140.821 44.4046C140.214 43.623 139.591 43.0856 138.952 42.7925C138.313 42.4994 137.326 42.3529 135.991 42.3529H133.88V54.1257C133.88 55.9576 133.961 57.2358 134.131 57.9686C134.301 58.7013 134.624 59.2875 135.11 59.7272C135.595 60.1668 136.493 60.5576 137.795 60.8996V63.3095L137.787 63.3013ZM133.864 17.7325V38.0622H137.464C139.405 38.0622 140.999 37.8017 142.261 37.2725C143.523 36.7514 144.518 36.0187 145.262 35.0824C145.999 34.1461 146.508 33.0388 146.791 31.7687C147.067 30.4986 147.212 29.1146 147.212 27.6002C147.212 24.2866 146.436 21.7952 144.89 20.1425C143.337 18.4816 141.04 17.6593 137.99 17.6593C135.902 17.6593 134.535 17.6837 133.88 17.7325H133.864Z" fill="currentColor"/><path d="M183.867 63.8875C180.308 63.8875 177.234 63.2606 174.653 62.0068C172.072 60.753 170.058 58.742 168.602 55.9739C167.146 53.2057 166.417 49.6885 166.417 45.4223C166.417 42.1575 166.862 39.3242 167.76 36.9387C168.658 34.5532 169.904 32.5748 171.506 31.0116C173.108 29.4484 175.009 28.3004 177.226 27.5595C179.442 26.8186 181.845 26.4441 184.442 26.4441C190.307 26.4441 194.724 27.9991 197.709 31.1093C200.694 34.2194 202.175 38.7705 202.175 44.7709C202.175 49.0127 201.439 52.5706 199.958 55.4284C198.478 58.2942 196.374 60.4192 193.632 61.8114C190.898 63.2036 187.637 63.8957 183.859 63.8957L183.867 63.8875ZM177.468 44.6163C177.468 49.7862 178.043 53.6535 179.191 56.2262C180.34 58.799 182.08 60.0854 184.409 60.0854C185.696 60.0854 186.764 59.7597 187.629 59.1002C188.487 58.4408 189.182 57.4882 189.7 56.2507C190.218 55.005 190.59 53.5151 190.809 51.7728C191.027 50.0304 191.132 48.0765 191.132 45.9026C191.132 40.6594 190.558 36.7433 189.409 34.1461C188.26 31.5489 186.553 30.2544 184.304 30.2544C182.654 30.2544 181.335 30.7754 180.34 31.8257C179.345 32.876 178.617 34.4473 178.156 36.5397C177.695 38.6403 177.468 41.327 177.468 44.6244V44.6163Z" fill="currentColor"/><path d="M211.268 23.5538C211.268 21.7952 211.252 20.46 211.236 19.5318C211.211 18.6037 211.139 17.7977 211.017 17.1219C210.896 16.438 210.702 15.9006 210.435 15.5098C210.168 15.119 209.812 14.8015 209.367 14.5573C208.922 14.313 208.186 14.0851 207.167 13.8652V11.4553L217.303 10.9424H221.769V31.899L221.801 31.9316C223.257 30.5882 224.527 29.5542 225.62 28.8214C226.712 28.0887 227.869 27.5106 229.106 27.0873C230.344 26.6639 231.663 26.4441 233.07 26.4441C237.382 26.4441 240.618 27.9747 242.77 31.036C244.922 34.0972 246.006 38.6728 246.006 44.7709C246.006 48.9883 245.367 52.5218 244.097 55.3551C242.827 58.1965 240.926 60.3296 238.41 61.7544C235.894 63.1792 232.787 63.8957 229.106 63.8957C225.425 63.8957 221.777 63.2036 218.606 61.8114L215.92 63.8957L211.268 63.2362V23.5538ZM221.769 51.3087C221.769 54.3048 222.287 56.5193 223.314 57.9441C224.341 59.3689 225.935 60.0854 228.095 60.0854C230.255 60.0854 232.027 58.913 233.2 56.56C234.373 54.2071 234.963 50.8527 234.963 46.4888C234.963 41.6852 234.446 38.1029 233.402 35.7337C232.358 33.3726 230.74 32.1839 228.532 32.1839C227.464 32.1839 226.412 32.4608 225.369 33.0225C224.325 33.5843 223.468 34.3822 222.788 35.4162C222.109 36.4502 221.769 37.59 221.769 38.8357V51.3087Z" fill="currentColor"/><path d="M270.243 63.8875C266.684 63.8875 263.61 63.2606 261.029 62.0068C258.448 60.753 256.434 58.742 254.978 55.9739C253.522 53.2057 252.793 49.6885 252.793 45.4223C252.793 42.1575 253.238 39.3242 254.136 36.9387C255.034 34.5532 256.28 32.5748 257.882 31.0116C259.484 29.4484 261.385 28.3004 263.602 27.5595C265.818 26.8186 268.221 26.4441 270.818 26.4441C276.683 26.4441 281.1 27.9991 284.085 31.1093C287.07 34.2194 288.551 38.7705 288.551 44.7709C288.551 49.0127 287.815 52.5706 286.334 55.4284C284.854 58.2942 282.75 60.4192 280.008 61.8114C277.273 63.2036 274.013 63.8957 270.235 63.8957L270.243 63.8875ZM263.844 44.6163C263.844 49.7862 264.419 53.6535 265.567 56.2262C266.716 58.799 268.455 60.0854 270.785 60.0854C272.072 60.0854 273.14 59.7597 274.005 59.1002C274.863 58.4408 275.558 57.4882 276.076 56.2507C276.594 55.005 276.966 53.5151 277.184 51.7728C277.403 50.0304 277.508 48.0765 277.508 45.9026C277.508 40.6594 276.934 36.7433 275.785 34.1461C274.636 31.5489 272.929 30.2544 270.68 30.2544C269.03 30.2544 267.711 30.7754 266.716 31.8257C265.721 32.876 264.993 34.4473 264.532 36.5397C264.071 38.6403 263.844 41.327 263.844 44.6244V44.6163Z" fill="currentColor"/><path d="M314.608 43.2647L323.111 55.4039C323.912 56.5519 324.615 57.4963 325.238 58.2372C325.853 58.9781 326.46 59.5562 327.059 59.9714C327.649 60.3866 328.296 60.6879 329 60.8833V63.2932H311.299V60.8833C312.804 60.7123 313.548 60.0772 313.548 58.9781C313.548 58.685 313.516 58.4082 313.443 58.1558C313.37 57.9034 313.265 57.6429 313.12 57.3905C312.974 57.1381 312.683 56.6903 312.246 56.0553L308.136 50.1281L304.318 54.8422C303.493 55.8436 302.975 56.5763 302.773 57.0404C302.57 57.5045 302.465 58.0255 302.465 58.6117C302.465 59.1979 302.684 59.6946 303.121 60.1098C303.557 60.525 304.245 60.7774 305.192 60.8751V63.2851H291.204V60.8751C292.248 60.6553 293.291 60.118 294.351 59.2631C295.403 58.4082 296.681 57.1218 298.186 55.3877L305.782 46.7168L297.239 34.5776C296.705 33.796 296.244 33.161 295.856 32.6562C295.467 32.1595 295.071 31.6792 294.659 31.2314C294.246 30.7836 293.874 30.4254 293.55 30.173C293.227 29.9206 292.919 29.7333 292.644 29.6275C292.369 29.5216 292.094 29.4484 291.827 29.4239V27.014H309.414V29.4239C307.885 29.7415 307.125 30.4254 307.125 31.4756C307.125 31.8909 307.23 32.3224 307.449 32.7702C307.667 33.2179 308.015 33.7879 308.5 34.4718L312.246 39.8452L315.951 35.2045C316.534 34.4718 316.938 33.8611 317.165 33.3564C317.391 32.8597 317.512 32.3386 317.512 31.8013C317.512 31.1174 317.262 30.5638 316.768 30.1404C316.275 29.717 315.595 29.4728 314.754 29.4239V27.014H328.596V29.4239C327.503 29.6926 326.5 30.2137 325.578 30.979C324.656 31.7443 323.329 33.1935 321.582 35.3103L314.608 43.2485V43.2647Z" fill="currentColor"/></svg><div class="brand-sub">Robot Control</div></div>
+    <button id="theme-btn" onclick="toggleTheme()" title="White / dark mode"></button>
+  </div>
+
+  <div class="quick-actions">
+    <button onclick="stopRobot()" class="btn-stop">STOP</button>
+    <button onclick="homeRobot()" class="btn-home">HOME</button>
+    <button onclick="holdHere()" class="btn-home"
+            title="Motors on, holding the arm where it is now (it does not move) — e.g. after you placed it by hand with the motors off">HOLD HERE</button>
+    <button onclick="window.open(API + '/feedback', 'robot-feedback')" class="btn-feedback"
+            title="Opens a page with all the data the board and the motors report, live">FEEDBACK</button>
+  </div>
+
+  <div class="status-box">
+    <div id="board-status">Looking for the board…</div>
+    <div id="motor-status"></div>
+    <div id="last-msg"></div>
+  </div>
+
+  <div class="nav-label">Modules</div>
+  <button class="nav-btn active" data-page="home" onclick="show('home')">Home</button>
+  <button class="nav-btn" data-page="fk" onclick="show('fk')">Forward Kinematics</button>
+  <button class="nav-btn" data-page="ik" onclick="show('ik')">Inverse Kinematics</button>
+  <button class="nav-btn" data-page="seq" onclick="show('seq')">Sequence</button>
+  <button class="nav-btn" data-page="gcode" onclick="show('gcode')">G-code</button>
+  <div class="nav-label">Setup</div>
+  <button class="nav-btn" data-page="paper" onclick="show('paper')">Paper level</button>
+  <button class="nav-btn" data-page="motors" onclick="openMotorSettings()">Motor settings <svg class="ic"><use href="#i-lock"/></svg></button>
+  <div class="nav-spacer"></div>
+  <button class="nav-btn quit" onclick="quitApp()" title="Switches the motors off and closes the app's server">Quit</button>
+</div>
+
+<div id="main">
+  <div class="page active" id="home">
+    <fieldset class="welcome-card hero">
+      <div class="hero-logo"><svg role="img" aria-label="Robox" viewBox="0 0 329 103" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_207_239)">
+<path d="M137.787 63.3013H118.711V60.8914C119.609 60.6472 120.313 60.3866 120.839 60.1017C121.357 59.8249 121.745 59.434 122.004 58.9293C122.255 58.4326 122.425 57.7976 122.497 57.0241C122.57 56.2588 122.603 55.29 122.603 54.1176V22.6012C122.603 21.4533 122.57 20.4925 122.514 19.7109C122.449 18.9293 122.295 18.2943 122.044 17.8058C121.794 17.3173 121.405 16.9184 120.88 16.6171C120.362 16.3159 119.634 16.0391 118.72 15.7948V13.3849H139.907C142.763 13.3849 145.198 13.5884 147.196 13.9874C149.194 14.3863 150.942 15.0051 152.446 15.8355C153.708 16.5194 154.768 17.3743 155.642 18.4164C156.516 19.4504 157.187 20.6635 157.656 22.0395C158.125 23.4154 158.368 25.0193 158.368 26.8512C158.368 29.2448 157.947 31.2884 157.114 32.9981C156.281 34.7079 155.148 36.1245 153.733 37.2562C152.317 38.3879 150.416 39.4544 148.045 40.4559V40.8222C149.841 41.6038 151.322 42.646 152.495 43.9486C153.668 45.2513 154.728 46.9041 155.674 48.9069L157.964 53.8814C158.983 56.1041 159.994 57.765 160.997 58.8723C162 59.9795 163.198 60.6553 164.573 60.8996V63.3095H150.586C149.178 61.3555 147.592 58.4571 145.829 54.6061L142.997 48.3533C142.148 46.497 141.42 45.1862 140.821 44.4046C140.214 43.623 139.591 43.0856 138.952 42.7925C138.313 42.4994 137.326 42.3529 135.991 42.3529H133.88V54.1257C133.88 55.9576 133.961 57.2358 134.131 57.9686C134.301 58.7013 134.624 59.2875 135.11 59.7272C135.595 60.1668 136.493 60.5576 137.795 60.8996V63.3095L137.787 63.3013ZM133.864 17.7325V38.0622H137.464C139.405 38.0622 140.999 37.8017 142.261 37.2725C143.523 36.7514 144.518 36.0187 145.262 35.0824C145.999 34.1461 146.508 33.0388 146.791 31.7687C147.067 30.4986 147.212 29.1146 147.212 27.6002C147.212 24.2866 146.436 21.7952 144.89 20.1425C143.337 18.4816 141.04 17.6593 137.99 17.6593C135.902 17.6593 134.535 17.6837 133.88 17.7325H133.864Z" fill="currentColor"/>
+<path d="M183.867 63.8875C180.308 63.8875 177.234 63.2606 174.653 62.0068C172.072 60.753 170.058 58.742 168.602 55.9739C167.146 53.2057 166.417 49.6885 166.417 45.4223C166.417 42.1575 166.862 39.3242 167.76 36.9387C168.658 34.5532 169.904 32.5748 171.506 31.0116C173.108 29.4484 175.009 28.3004 177.226 27.5595C179.442 26.8186 181.845 26.4441 184.442 26.4441C190.307 26.4441 194.724 27.9991 197.709 31.1093C200.694 34.2194 202.175 38.7705 202.175 44.7709C202.175 49.0127 201.439 52.5706 199.958 55.4284C198.478 58.2942 196.374 60.4192 193.632 61.8114C190.898 63.2036 187.637 63.8957 183.859 63.8957L183.867 63.8875ZM177.468 44.6163C177.468 49.7862 178.043 53.6535 179.191 56.2262C180.34 58.799 182.08 60.0854 184.409 60.0854C185.696 60.0854 186.764 59.7597 187.629 59.1002C188.487 58.4408 189.182 57.4882 189.7 56.2507C190.218 55.005 190.59 53.5151 190.809 51.7728C191.027 50.0304 191.132 48.0765 191.132 45.9026C191.132 40.6594 190.558 36.7433 189.409 34.1461C188.26 31.5489 186.553 30.2544 184.304 30.2544C182.654 30.2544 181.335 30.7754 180.34 31.8257C179.345 32.876 178.617 34.4473 178.156 36.5397C177.695 38.6403 177.468 41.327 177.468 44.6244V44.6163Z" fill="currentColor"/>
+<path d="M211.268 23.5538C211.268 21.7952 211.252 20.46 211.236 19.5318C211.211 18.6037 211.139 17.7977 211.017 17.1219C210.896 16.438 210.702 15.9006 210.435 15.5098C210.168 15.119 209.812 14.8015 209.367 14.5573C208.922 14.313 208.186 14.0851 207.167 13.8652V11.4553L217.303 10.9424H221.769V31.899L221.801 31.9316C223.257 30.5882 224.527 29.5542 225.62 28.8214C226.712 28.0887 227.869 27.5106 229.106 27.0873C230.344 26.6639 231.663 26.4441 233.07 26.4441C237.382 26.4441 240.618 27.9747 242.77 31.036C244.922 34.0972 246.006 38.6728 246.006 44.7709C246.006 48.9883 245.367 52.5218 244.097 55.3551C242.827 58.1965 240.926 60.3296 238.41 61.7544C235.894 63.1792 232.787 63.8957 229.106 63.8957C225.425 63.8957 221.777 63.2036 218.606 61.8114L215.92 63.8957L211.268 63.2362V23.5538ZM221.769 51.3087C221.769 54.3048 222.287 56.5193 223.314 57.9441C224.341 59.3689 225.935 60.0854 228.095 60.0854C230.255 60.0854 232.027 58.913 233.2 56.56C234.373 54.2071 234.963 50.8527 234.963 46.4888C234.963 41.6852 234.446 38.1029 233.402 35.7337C232.358 33.3726 230.74 32.1839 228.532 32.1839C227.464 32.1839 226.412 32.4608 225.369 33.0225C224.325 33.5843 223.468 34.3822 222.788 35.4162C222.109 36.4502 221.769 37.59 221.769 38.8357V51.3087Z" fill="currentColor"/>
+<path d="M270.243 63.8875C266.684 63.8875 263.61 63.2606 261.029 62.0068C258.448 60.753 256.434 58.742 254.978 55.9739C253.522 53.2057 252.793 49.6885 252.793 45.4223C252.793 42.1575 253.238 39.3242 254.136 36.9387C255.034 34.5532 256.28 32.5748 257.882 31.0116C259.484 29.4484 261.385 28.3004 263.602 27.5595C265.818 26.8186 268.221 26.4441 270.818 26.4441C276.683 26.4441 281.1 27.9991 284.085 31.1093C287.07 34.2194 288.551 38.7705 288.551 44.7709C288.551 49.0127 287.815 52.5706 286.334 55.4284C284.854 58.2942 282.75 60.4192 280.008 61.8114C277.273 63.2036 274.013 63.8957 270.235 63.8957L270.243 63.8875ZM263.844 44.6163C263.844 49.7862 264.419 53.6535 265.567 56.2262C266.716 58.799 268.455 60.0854 270.785 60.0854C272.072 60.0854 273.14 59.7597 274.005 59.1002C274.863 58.4408 275.558 57.4882 276.076 56.2507C276.594 55.005 276.966 53.5151 277.184 51.7728C277.403 50.0304 277.508 48.0765 277.508 45.9026C277.508 40.6594 276.934 36.7433 275.785 34.1461C274.636 31.5489 272.929 30.2544 270.68 30.2544C269.03 30.2544 267.711 30.7754 266.716 31.8257C265.721 32.876 264.993 34.4473 264.532 36.5397C264.071 38.6403 263.844 41.327 263.844 44.6244V44.6163Z" fill="currentColor"/>
+<path d="M314.608 43.2647L323.111 55.4039C323.912 56.5519 324.615 57.4963 325.238 58.2372C325.853 58.9781 326.46 59.5562 327.059 59.9714C327.649 60.3866 328.296 60.6879 329 60.8833V63.2932H311.299V60.8833C312.804 60.7123 313.548 60.0772 313.548 58.9781C313.548 58.685 313.516 58.4082 313.443 58.1558C313.37 57.9034 313.265 57.6429 313.12 57.3905C312.974 57.1381 312.683 56.6903 312.246 56.0553L308.136 50.1281L304.318 54.8422C303.493 55.8436 302.975 56.5763 302.773 57.0404C302.57 57.5045 302.465 58.0255 302.465 58.6117C302.465 59.1979 302.684 59.6946 303.121 60.1098C303.557 60.525 304.245 60.7774 305.192 60.8751V63.2851H291.204V60.8751C292.248 60.6553 293.291 60.118 294.351 59.2631C295.403 58.4082 296.681 57.1218 298.186 55.3877L305.782 46.7168L297.239 34.5776C296.705 33.796 296.244 33.161 295.856 32.6562C295.467 32.1595 295.071 31.6792 294.659 31.2314C294.246 30.7836 293.874 30.4254 293.55 30.173C293.227 29.9206 292.919 29.7333 292.644 29.6275C292.369 29.5216 292.094 29.4484 291.827 29.4239V27.014H309.414V29.4239C307.885 29.7415 307.125 30.4254 307.125 31.4756C307.125 31.8909 307.23 32.3224 307.449 32.7702C307.667 33.2179 308.015 33.7879 308.5 34.4718L312.246 39.8452L315.951 35.2045C316.534 34.4718 316.938 33.8611 317.165 33.3564C317.391 32.8597 317.512 32.3386 317.512 31.8013C317.512 31.1174 317.262 30.5638 316.768 30.1404C316.275 29.717 315.595 29.4728 314.754 29.4239V27.014H328.596V29.4239C327.503 29.6926 326.5 30.2137 325.578 30.979C324.656 31.7443 323.329 33.1935 321.582 35.3103L314.608 43.2485V43.2647Z" fill="currentColor"/>
+<path d="M126.396 76.9956V79.3241H125.571C125.434 78.8356 125.264 78.4448 125.062 78.1598C124.859 77.8749 124.617 77.6632 124.342 77.5411C124.067 77.4189 123.743 77.3538 123.355 77.3538C122.78 77.3538 122.271 77.5492 121.826 77.9319C121.381 78.3145 121.025 78.8926 120.766 79.666C120.507 80.4395 120.386 81.3676 120.386 82.4586C120.386 83.5496 120.491 84.494 120.701 85.2675C120.911 86.041 121.227 86.6271 121.64 87.0261C122.052 87.4169 122.562 87.6204 123.16 87.6204C123.613 87.6204 123.994 87.5553 124.277 87.425C124.568 87.2948 124.811 87.0831 125.005 86.7981C125.199 86.5132 125.393 86.0898 125.571 85.5362H126.396V87.938C125.871 88.0764 125.337 88.1822 124.787 88.2555C124.236 88.3288 123.638 88.3613 122.982 88.3613C121.567 88.3613 120.499 87.881 119.779 86.9121C119.059 85.9514 118.695 84.5103 118.695 82.6052C118.695 81.4084 118.881 80.3581 119.261 79.4544C119.633 78.5506 120.191 77.8586 120.92 77.362C121.648 76.8653 122.521 76.6211 123.533 76.6211C124.042 76.6211 124.503 76.6455 124.932 76.7025C125.361 76.7595 125.854 76.8572 126.404 77.0037L126.396 76.9956Z" fill="currentColor"/>
+<path d="M130.725 81.5875L130.838 81.6119C131.145 81.2374 131.429 80.9443 131.687 80.7245C131.946 80.5128 132.229 80.3418 132.537 80.2278C132.844 80.1138 133.184 80.0487 133.564 80.0487C133.888 80.0487 134.179 80.065 134.438 80.0976V82.0271H133.491C133.354 81.7259 133.216 81.5061 133.063 81.3677C132.909 81.2292 132.707 81.1641 132.448 81.1641C132.246 81.1641 132.051 81.2211 131.849 81.3432C131.655 81.4572 131.461 81.6282 131.275 81.8562C131.089 82.0841 130.967 82.2877 130.895 82.4831C130.822 82.6785 130.789 82.9146 130.789 83.1832V86.1224C130.789 86.6353 130.822 86.9854 130.878 87.1808C130.943 87.3762 131.04 87.5146 131.186 87.6042C131.331 87.6937 131.542 87.767 131.825 87.8158V88.2311H128.46V87.8158C128.67 87.7507 128.824 87.6937 128.913 87.6367C129.002 87.5879 129.082 87.5146 129.147 87.425C129.212 87.3355 129.26 87.1971 129.301 87.0098C129.333 86.8226 129.349 86.5376 129.349 86.1468V82.4831C129.349 82.1248 129.349 81.8399 129.333 81.62C129.325 81.4002 129.285 81.2292 129.22 81.0908C129.155 80.9606 129.05 80.8629 128.913 80.7977C128.775 80.7326 128.581 80.6756 128.33 80.6349V80.1953L130.288 80.1138H130.797L130.709 81.5875H130.725Z" fill="currentColor"/>
+<path d="M140.416 87.0261L140.295 86.9935C139.81 87.4902 139.357 87.8484 138.928 88.052C138.499 88.2555 138.046 88.3613 137.569 88.3613C137.148 88.3613 136.776 88.2799 136.452 88.1171C136.129 87.9543 135.878 87.7181 135.708 87.4169C135.538 87.1157 135.449 86.7737 135.449 86.3829C135.449 85.5687 135.854 84.9337 136.655 84.4859C137.456 84.0381 138.669 83.7776 140.271 83.7125V83.167C140.271 82.5808 140.214 82.1248 140.101 81.791C139.988 81.4572 139.818 81.2048 139.575 81.0501C139.332 80.8954 139.017 80.814 138.612 80.814C138.176 80.814 137.828 80.928 137.561 81.156C137.294 81.3839 137.1 81.734 136.962 82.19H135.87V81.099C136.404 80.8222 136.849 80.6105 137.205 80.4802C137.561 80.35 137.917 80.2441 138.273 80.1708C138.629 80.0976 138.993 80.0569 139.357 80.0569C139.907 80.0569 140.352 80.1464 140.683 80.3255C141.015 80.5046 141.266 80.7733 141.436 81.1397C141.606 81.5061 141.687 82.0516 141.687 82.7843V85.7072C141.687 86.1224 141.687 86.4155 141.695 86.5865C141.703 86.7574 141.719 86.9121 141.743 87.0587C141.767 87.2052 141.816 87.3192 141.865 87.4088C141.921 87.4983 142.002 87.5716 142.107 87.6286C142.212 87.6937 142.39 87.7507 142.641 87.824V88.2392H140.352L140.392 87.0342L140.416 87.0261ZM140.279 84.3964C139.146 84.4045 138.305 84.5592 137.739 84.8523C137.172 85.1454 136.897 85.585 136.897 86.1712C136.897 86.4888 136.962 86.7411 137.091 86.9284C137.221 87.1157 137.383 87.2378 137.577 87.3111C137.771 87.3843 138.006 87.4169 138.273 87.4169C138.653 87.4169 138.993 87.3273 139.3 87.1401C139.607 86.9528 139.85 86.7167 140.02 86.4318C140.19 86.1468 140.279 85.8619 140.279 85.585V84.3964Z" fill="currentColor"/>
+<path d="M148.579 81.042H146.581V86.1224C146.581 86.4969 146.597 86.7818 146.637 86.9691C146.67 87.1564 146.726 87.3029 146.799 87.4006C146.872 87.4983 146.961 87.5797 147.074 87.6367C147.188 87.6937 147.374 87.7507 147.624 87.8077V88.2229H144.211V87.8077C144.453 87.7426 144.631 87.6774 144.736 87.6123C144.842 87.5472 144.922 87.4739 144.979 87.3762C145.036 87.2785 145.084 87.1401 145.108 86.961C145.133 86.7818 145.149 86.4969 145.149 86.1142V81.0338H144.138V80.6023C144.348 80.5698 144.494 80.5453 144.558 80.5209C144.631 80.5046 144.696 80.4721 144.761 80.4314C144.825 80.3906 144.882 80.3337 144.931 80.2604C144.979 80.1871 145.019 80.0813 145.052 79.9347C145.084 79.7882 145.117 79.5928 145.141 79.3322C145.189 78.7216 145.303 78.225 145.473 77.8423C145.642 77.4597 145.893 77.134 146.217 76.8653C146.54 76.5966 146.888 76.4094 147.26 76.2954C147.633 76.1896 148.069 76.1326 148.571 76.1326C149.008 76.1326 149.38 76.1651 149.687 76.2221V77.7446H148.862C148.757 77.4108 148.636 77.1828 148.49 77.0444C148.344 76.906 148.15 76.8409 147.891 76.8409C147.705 76.8409 147.552 76.8653 147.43 76.9142C147.309 76.963 147.188 77.0444 147.082 77.1503C146.977 77.2561 146.888 77.4027 146.807 77.5818C146.735 77.7609 146.678 77.9807 146.637 78.2494C146.605 78.5181 146.581 78.86 146.581 79.2834V80.1627H148.579V81.0094V81.042Z" fill="currentColor"/>
+<path d="M149.299 80.6105C149.574 80.5698 149.801 80.4884 149.979 80.3744C150.149 80.2604 150.286 80.122 150.383 79.9429C150.48 79.7637 150.553 79.5439 150.61 79.2752C150.666 79.0066 150.723 78.6239 150.788 78.111H151.977V80.1871H154.671V81.0338H151.977V84.7709C151.977 85.3164 152.001 85.7479 152.042 86.0654C152.082 86.391 152.171 86.6434 152.292 86.8226C152.414 87.0017 152.551 87.1319 152.713 87.2134C152.875 87.2948 153.069 87.3273 153.312 87.3273C153.538 87.3273 153.74 87.2785 153.935 87.1889C154.129 87.0994 154.323 86.961 154.509 86.79L154.881 87.2459C154.485 87.6286 154.113 87.9135 153.757 88.0845C153.401 88.2555 153.037 88.345 152.656 88.345C151.936 88.345 151.402 88.1334 151.055 87.7019C150.707 87.2703 150.529 86.6027 150.529 85.6909V81.0257H149.291V80.5942L149.299 80.6105Z" fill="currentColor"/>
+<path d="M155.933 87.8158C156.151 87.7507 156.305 87.6937 156.394 87.6367C156.483 87.5879 156.564 87.5146 156.628 87.425C156.693 87.3355 156.742 87.1971 156.782 87.0098C156.814 86.8226 156.839 86.5376 156.839 86.1468V82.4831C156.839 82.1248 156.839 81.8399 156.822 81.62C156.814 81.4002 156.774 81.2292 156.709 81.0908C156.645 80.9606 156.539 80.8629 156.402 80.7977C156.264 80.7326 156.07 80.6756 155.819 80.6349V80.1871L157.761 80.1138H158.271V86.1224C158.271 86.6027 158.295 86.9365 158.335 87.1238C158.376 87.3111 158.465 87.4576 158.586 87.5553C158.707 87.653 158.918 87.7426 159.201 87.8077V88.2229H155.925V87.8077L155.933 87.8158ZM158.319 76.8979V78.5262H156.782V76.8979H158.319Z" fill="currentColor"/>
+<path d="M169.159 88.2229H165.867V87.8077C166.085 87.7425 166.239 87.6856 166.336 87.6286C166.433 87.5797 166.514 87.5064 166.571 87.4169C166.635 87.3273 166.684 87.1889 166.724 87.0017C166.757 86.8144 166.781 86.5294 166.781 86.1468V83.9485C166.781 83.5577 166.773 83.1995 166.749 82.882C166.724 82.5645 166.692 82.3039 166.635 82.0922C166.579 81.8887 166.522 81.7259 166.441 81.6119C166.36 81.4979 166.279 81.4002 166.174 81.3188C166.069 81.2374 165.956 81.1722 165.818 81.1234C165.681 81.0745 165.511 81.0501 165.292 81.0501C165.074 81.0501 164.872 81.0908 164.678 81.1804C164.483 81.2699 164.265 81.4165 164.039 81.6282C163.804 81.8399 163.634 82.0515 163.529 82.2551C163.424 82.4586 163.367 82.7029 163.367 82.9715V86.1061C163.367 86.5864 163.391 86.9202 163.432 87.1075C163.472 87.2948 163.561 87.4413 163.683 87.539C163.804 87.6367 164.014 87.7263 164.297 87.7914V88.2066H161.021V87.7914C161.239 87.7263 161.393 87.6693 161.482 87.6123C161.571 87.5634 161.652 87.4902 161.717 87.4006C161.781 87.311 161.83 87.1726 161.87 86.9854C161.903 86.7981 161.927 86.5132 161.927 86.1224V82.4586C161.927 82.1004 161.927 81.8154 161.911 81.5956C161.903 81.3758 161.862 81.2048 161.798 81.0664C161.733 80.9361 161.628 80.8384 161.49 80.7733C161.353 80.7082 161.159 80.6512 160.908 80.6105V80.1627L162.865 80.0894H163.375L163.286 81.4572L163.399 81.4898C163.812 81.0664 164.144 80.7733 164.394 80.5942C164.645 80.4151 164.904 80.2767 165.163 80.179C165.422 80.0813 165.697 80.0324 165.988 80.0324C166.279 80.0324 166.554 80.065 166.797 80.1382C167.032 80.2115 167.242 80.3174 167.42 80.4639C167.598 80.6105 167.752 80.7896 167.865 81.0094C167.978 81.2211 168.067 81.4816 168.132 81.7829C168.189 82.0841 168.221 82.4668 168.221 82.9308V86.0979C168.221 86.4806 168.229 86.7655 168.253 86.9365C168.278 87.1075 168.318 87.2459 168.367 87.3436C168.423 87.4413 168.504 87.5227 168.609 87.5797C168.714 87.6448 168.901 87.71 169.159 87.7833V88.1985V88.2229Z" fill="currentColor"/>
+<path d="M178.398 81.042L176.853 80.985L176.78 81.0746C176.95 81.2455 177.088 81.4816 177.193 81.7829C177.29 82.0841 177.346 82.4098 177.346 82.7517C177.346 83.6636 177.063 84.3719 176.505 84.8686C175.947 85.3652 175.154 85.6095 174.119 85.6095C173.657 85.6095 173.261 85.5525 172.921 85.4303C172.501 85.756 172.29 86.0735 172.29 86.3911C172.29 86.5946 172.331 86.7574 172.412 86.8633C172.493 86.9691 172.622 87.0424 172.816 87.0912C173.002 87.1401 173.285 87.1564 173.666 87.1564H175.672C176.262 87.1564 176.74 87.2459 177.12 87.4332C177.492 87.6204 177.759 87.8647 177.921 88.1741C178.083 88.4835 178.155 88.8498 178.155 89.2651C178.155 89.7943 178.002 90.2583 177.702 90.6736C177.403 91.0888 176.966 91.4063 176.4 91.6343C175.834 91.8622 175.17 91.9762 174.41 91.9762C173.844 91.9762 173.334 91.9437 172.873 91.8785C172.412 91.8134 172.007 91.6994 171.675 91.5366C171.344 91.3737 171.085 91.1702 170.907 90.9097C170.729 90.6491 170.632 90.3235 170.632 89.9327C170.632 89.5826 170.745 89.2569 170.98 88.972C171.214 88.687 171.546 88.4265 171.975 88.2148C171.716 88.1089 171.506 87.9542 171.36 87.7426C171.206 87.539 171.133 87.2948 171.133 87.0098C171.133 86.6923 171.222 86.3992 171.4 86.1305C171.578 85.8618 171.894 85.5606 172.347 85.2187C171.942 84.9825 171.643 84.665 171.433 84.2579C171.222 83.8509 171.117 83.3949 171.117 82.882C171.117 82.4017 171.198 81.9783 171.352 81.6282C171.514 81.27 171.732 80.9769 172.015 80.7489C172.298 80.5128 172.63 80.3418 173.01 80.2278C173.39 80.1138 173.811 80.0569 174.256 80.0569C174.661 80.0569 175.057 80.1057 175.453 80.2034H178.406V81.0501L178.398 81.042ZM172.816 88.3613C172.533 88.573 172.323 88.801 172.177 89.0371C172.031 89.2732 171.967 89.5419 171.967 89.8513C171.967 90.356 172.169 90.7306 172.565 90.9667C172.962 91.2028 173.568 91.3249 174.394 91.3249C174.895 91.3249 175.324 91.2598 175.68 91.1214C176.036 90.9829 176.311 90.7957 176.505 90.5433C176.691 90.2909 176.788 89.9978 176.788 89.664C176.788 89.5093 176.772 89.3546 176.732 89.2081C176.691 89.0615 176.618 88.9231 176.513 88.8091C176.408 88.6951 176.246 88.5974 176.052 88.5242C175.85 88.4509 175.591 88.4183 175.267 88.4183H174.022C173.568 88.4183 173.172 88.402 172.824 88.3695L172.816 88.3613ZM172.606 82.7436C172.606 83.4438 172.751 83.9811 173.035 84.3638C173.318 84.7464 173.73 84.9337 174.264 84.9337C174.547 84.9337 174.79 84.8767 174.992 84.7709C175.195 84.665 175.356 84.5103 175.478 84.3231C175.599 84.1358 175.696 83.916 175.753 83.6636C175.809 83.4112 175.842 83.1507 175.842 82.8739C175.842 82.3772 175.769 81.9701 175.631 81.6363C175.494 81.3025 175.3 81.0664 175.065 80.9117C174.822 80.757 174.547 80.6838 174.24 80.6838C173.714 80.6838 173.31 80.8629 173.026 81.213C172.743 81.5631 172.606 82.076 172.606 82.7436Z" fill="currentColor"/>
+<path d="M186.076 87.9705V89.7454C186.076 90.1118 186.092 90.3805 186.116 90.5596C186.14 90.7387 186.189 90.8771 186.254 90.9829C186.318 91.0888 186.407 91.1702 186.529 91.2353C186.65 91.3005 186.844 91.3656 187.111 91.4226V91.8378H183.705V91.4226C183.908 91.3656 184.069 91.3086 184.191 91.2516C184.312 91.1946 184.409 91.1051 184.482 90.9911C184.547 90.8771 184.595 90.7224 184.62 90.527C184.644 90.3316 184.652 90.0711 184.652 89.7454V82.5319C184.652 82.1248 184.652 81.8399 184.636 81.6689C184.628 81.4979 184.603 81.3595 184.571 81.2455C184.539 81.1315 184.49 81.042 184.425 80.9687C184.361 80.8954 184.272 80.8303 184.167 80.7815C184.061 80.7326 183.875 80.6838 183.625 80.6268V80.179L185.59 80.1057H186.1L185.995 81.4735L186.116 81.5061C186.464 81.156 186.731 80.8954 186.933 80.7407C187.136 80.5779 187.338 80.4476 187.556 80.3418C187.767 80.236 187.977 80.1627 188.171 80.1138C188.365 80.0731 188.576 80.0487 188.802 80.0487C189.724 80.0487 190.428 80.3907 190.922 81.0827C191.415 81.7747 191.658 82.7843 191.658 84.1195C191.658 85.0477 191.52 85.8211 191.237 86.448C190.962 87.0749 190.558 87.5553 190.024 87.8647C189.49 88.1822 188.859 88.3369 188.122 88.3369C187.71 88.3369 187.338 88.3043 187.006 88.2311C186.674 88.1578 186.367 88.0682 186.084 87.9461L186.076 87.9705ZM186.076 85.2024C186.076 85.7397 186.108 86.1549 186.173 86.448C186.238 86.7411 186.359 86.9773 186.529 87.1564C186.699 87.3355 186.901 87.4739 187.127 87.5635C187.362 87.653 187.661 87.7019 188.042 87.7019C188.713 87.7019 189.223 87.4169 189.563 86.8551C189.902 86.2934 190.072 85.4629 190.072 84.3638C190.072 82.1655 189.433 81.0664 188.163 81.0664C187.847 81.0664 187.58 81.1153 187.354 81.213C187.127 81.3107 186.901 81.4654 186.682 81.6852C186.456 81.905 186.302 82.1167 186.213 82.3202C186.124 82.5238 186.076 82.7436 186.076 82.9797V85.1942V85.2024Z" fill="currentColor"/>
+<path d="M197.296 88.3613C196.139 88.3613 195.258 88.0194 194.643 87.3355C194.036 86.6516 193.729 85.6339 193.729 84.2905C193.729 83.3624 193.89 82.5808 194.206 81.9457C194.529 81.3107 194.966 80.8303 195.524 80.5209C196.083 80.2115 196.714 80.0569 197.426 80.0569C198.615 80.0569 199.521 80.4069 200.128 81.1071C200.742 81.8073 201.05 82.8087 201.05 84.1114C201.05 85.0395 200.896 85.8293 200.589 86.4643C200.281 87.0994 199.844 87.5797 199.286 87.8973C198.72 88.2148 198.057 88.3695 197.288 88.3695L197.296 88.3613ZM195.306 84.1033C195.306 85.2594 195.492 86.1468 195.856 86.7656C196.22 87.3843 196.746 87.6937 197.426 87.6937C197.798 87.6937 198.113 87.6042 198.38 87.4169C198.639 87.2378 198.858 86.9935 199.019 86.6842C199.181 86.3748 199.302 86.0165 199.375 85.6095C199.448 85.2024 199.48 84.779 199.48 84.3394C199.48 83.5171 199.391 82.8332 199.205 82.2877C199.027 81.7422 198.777 81.3432 198.469 81.0908C198.154 80.8384 197.798 80.7082 197.401 80.7082C196.73 80.7082 196.212 81.0013 195.856 81.5875C195.5 82.1737 195.314 83.0123 195.314 84.1033H195.306Z" fill="currentColor"/>
+<path d="M208.857 81.9457L206.672 88.2636H205.516L203.509 82.0271C203.38 81.62 203.275 81.3432 203.186 81.1722C203.097 81.0094 203.008 80.8873 202.911 80.8059C202.814 80.7244 202.66 80.6593 202.441 80.6023V80.1871H205.742V80.6023C205.418 80.6675 205.2 80.757 205.087 80.871C204.974 80.9768 204.917 81.1478 204.917 81.3595C204.917 81.5142 204.933 81.6689 204.965 81.8317C204.998 81.9945 205.046 82.1899 205.119 82.4098L206.43 86.6923L208.574 80.1871H209.755L211.575 86.6923L213.047 82.5807C213.128 82.3691 213.193 82.1655 213.241 81.9701C213.29 81.7747 213.314 81.5956 213.314 81.4246C213.314 81.1885 213.25 81.0094 213.128 80.8791C213.007 80.7489 212.788 80.6512 212.489 80.5942V80.179H215.401V80.5942C215.248 80.6349 215.126 80.6756 215.054 80.7163C214.973 80.757 214.9 80.8221 214.827 80.9036C214.754 80.985 214.665 81.1071 214.576 81.2781C214.487 81.4491 214.366 81.7177 214.228 82.076L211.818 88.2636H210.693L208.881 81.9457H208.857Z" fill="currentColor"/>
+<path d="M223.038 86.7981C222.682 87.1727 222.359 87.4658 222.059 87.6774C221.76 87.8891 221.436 88.0601 221.08 88.1741C220.724 88.2962 220.328 88.3532 219.899 88.3532C218.751 88.3532 217.885 88.0112 217.302 87.3192C216.72 86.6272 216.429 85.6095 216.429 84.2579C216.429 83.4193 216.574 82.6866 216.874 82.0516C217.173 81.4165 217.594 80.9199 218.144 80.5698C218.694 80.2197 219.333 80.0487 220.045 80.0487C220.603 80.0487 221.088 80.1383 221.485 80.3174C221.881 80.4965 222.197 80.7407 222.431 81.0501C222.666 81.3595 222.852 81.7503 222.982 82.2225C223.111 82.6947 223.184 83.3135 223.2 84.0788H217.942V84.2335C217.942 84.893 218.014 85.4466 218.16 85.9026C218.306 86.3503 218.548 86.7086 218.888 86.961C219.228 87.2134 219.665 87.3436 220.207 87.3436C220.66 87.3436 221.072 87.2622 221.436 87.0912C221.8 86.9203 222.164 86.6434 222.529 86.2526L223.038 86.7981ZM221.639 83.3868C221.606 82.7843 221.533 82.2877 221.412 81.905C221.291 81.5223 221.121 81.2292 220.886 81.0257C220.652 80.8222 220.344 80.7163 219.964 80.7163C219.39 80.7163 218.937 80.9443 218.589 81.4084C218.249 81.8724 218.047 82.5319 217.982 83.3868H221.631H221.639Z" fill="currentColor"/>
+<path d="M227.31 81.5875L227.423 81.6119C227.73 81.2374 228.013 80.9443 228.272 80.7245C228.531 80.5128 228.814 80.3418 229.122 80.2278C229.429 80.1138 229.769 80.0487 230.149 80.0487C230.473 80.0487 230.764 80.065 231.023 80.0976V82.0271H230.076C229.939 81.7259 229.801 81.5061 229.648 81.3677C229.494 81.2292 229.292 81.1641 229.033 81.1641C228.831 81.1641 228.636 81.2211 228.434 81.3432C228.24 81.4572 228.046 81.6282 227.86 81.8562C227.674 82.0841 227.552 82.2877 227.48 82.4831C227.407 82.6785 227.374 82.9146 227.374 83.1832V86.1224C227.374 86.6353 227.407 86.9854 227.463 87.1808C227.528 87.3762 227.625 87.5146 227.771 87.6042C227.916 87.6937 228.127 87.767 228.41 87.8158V88.2311H225.044V87.8158C225.255 87.7507 225.409 87.6937 225.498 87.6367C225.587 87.5879 225.667 87.5146 225.732 87.425C225.797 87.3355 225.845 87.1971 225.886 87.0098C225.918 86.8226 225.934 86.5376 225.934 86.1468V82.4831C225.934 82.1248 225.934 81.8399 225.918 81.62C225.91 81.4002 225.87 81.2292 225.805 81.0908C225.74 80.9606 225.635 80.8629 225.498 80.7977C225.36 80.7326 225.166 80.6756 224.915 80.6349V80.1953L226.873 80.1138H227.382L227.293 81.5875H227.31Z" fill="currentColor"/>
+<path d="M236.759 81.042H234.761V86.1224C234.761 86.4969 234.777 86.7818 234.817 86.9691C234.85 87.1564 234.906 87.3029 234.979 87.4006C235.052 87.4983 235.141 87.5797 235.254 87.6367C235.367 87.6937 235.553 87.7507 235.804 87.8077V88.2229H232.39V87.8077C232.633 87.7426 232.811 87.6774 232.916 87.6123C233.021 87.5472 233.102 87.4739 233.159 87.3762C233.215 87.2785 233.264 87.1401 233.288 86.961C233.312 86.7818 233.329 86.4969 233.329 86.1142V81.0338H232.317V80.6023C232.528 80.5698 232.673 80.5453 232.738 80.5209C232.811 80.5046 232.876 80.4721 232.94 80.4314C233.005 80.3906 233.062 80.3337 233.11 80.2604C233.159 80.1871 233.199 80.0813 233.232 79.9347C233.264 79.7882 233.296 79.5928 233.321 79.3322C233.369 78.7216 233.482 78.225 233.652 77.8423C233.822 77.4597 234.073 77.134 234.396 76.8653C234.72 76.5966 235.068 76.4094 235.44 76.2954C235.812 76.1896 236.249 76.1326 236.751 76.1326C237.187 76.1326 237.56 76.1651 237.867 76.2221V77.7446H237.042C236.937 77.4108 236.815 77.1828 236.67 77.0444C236.524 76.906 236.33 76.8409 236.071 76.8409C235.885 76.8409 235.731 76.8653 235.61 76.9142C235.489 76.963 235.367 77.0444 235.262 77.1503C235.157 77.2561 235.068 77.4027 234.987 77.5818C234.914 77.7609 234.858 77.9807 234.817 78.2494C234.785 78.5181 234.761 78.86 234.761 79.2834V80.1627H236.759V81.0094V81.042Z" fill="currentColor"/>
+<path d="M237.786 80.1871H240.165V84.4615C240.165 85.1209 240.189 85.6176 240.238 85.9595C240.286 86.3015 240.359 86.562 240.464 86.733C240.561 86.904 240.707 87.0505 240.893 87.1726C241.079 87.2866 241.33 87.3518 241.653 87.3518C241.864 87.3518 242.066 87.311 242.26 87.2296C242.454 87.1482 242.673 87.0017 242.915 86.79C243.158 86.5783 243.328 86.3748 243.425 86.1631C243.53 85.9595 243.579 85.7153 243.579 85.4385V82.2876C243.579 81.9701 243.571 81.7259 243.554 81.563C243.538 81.4002 243.506 81.2699 243.474 81.1722C243.441 81.0745 243.393 80.9931 243.336 80.9361C243.279 80.871 243.207 80.8222 243.11 80.7652C243.012 80.7163 242.859 80.6593 242.64 80.6023V80.1871H245.019V85.927C245.019 86.3585 245.027 86.6679 245.043 86.8633C245.059 87.0505 245.1 87.2052 245.148 87.3192C245.205 87.4332 245.294 87.5227 245.407 87.596C245.52 87.6693 245.731 87.7344 246.03 87.7914V88.2311L244.121 88.3125H243.611L243.66 86.9365L243.538 86.904C243.077 87.4087 242.632 87.7751 242.212 88.0112C241.791 88.2473 241.37 88.3613 240.95 88.3613C240.44 88.3613 240.027 88.2636 239.696 88.0601C239.364 87.8565 239.121 87.5553 238.959 87.1564C238.798 86.7574 238.717 86.1875 238.717 85.4629V82.2876C238.717 81.8154 238.701 81.4898 238.66 81.3188C238.628 81.1397 238.555 81.0013 238.45 80.8954C238.345 80.7896 238.126 80.6919 237.778 80.6023V80.1871H237.786Z" fill="currentColor"/>
+<path d="M250.002 86.1224C250.002 86.6027 250.026 86.9365 250.067 87.1238C250.107 87.3111 250.196 87.4576 250.318 87.5553C250.439 87.653 250.649 87.7426 250.932 87.8077V88.2229H247.616V87.8077C247.891 87.7344 248.085 87.6612 248.198 87.5797C248.303 87.4983 248.384 87.4088 248.433 87.2948C248.481 87.1808 248.514 87.0342 248.53 86.847C248.546 86.6597 248.562 86.4155 248.562 86.1142V79.0799C248.562 78.5425 248.562 78.168 248.546 77.9563C248.538 77.7446 248.514 77.5655 248.481 77.4108C248.449 77.2643 248.392 77.1421 248.327 77.0607C248.263 76.9793 248.174 76.906 248.069 76.8572C247.963 76.8083 247.761 76.7595 247.478 76.7025V76.2628L249.492 76.1814H249.994V86.1061L250.002 86.1224Z" fill="currentColor"/>
+<path d="M259.119 81.4816L259.232 81.5142C259.564 81.1804 259.839 80.928 260.058 80.757C260.268 80.5861 260.478 80.4477 260.681 80.3418C260.883 80.236 261.069 80.1627 261.247 80.122C261.425 80.0813 261.603 80.0569 261.789 80.0569C262.347 80.0569 262.8 80.1871 263.148 80.4395C263.496 80.7 263.738 81.0908 263.876 81.6282C264.297 81.2048 264.628 80.8873 264.887 80.6838C265.146 80.4802 265.413 80.3255 265.68 80.2197C265.947 80.1138 266.238 80.0569 266.554 80.0569C266.926 80.0569 267.25 80.1138 267.516 80.2197C267.783 80.3255 268.018 80.4965 268.204 80.7245C268.39 80.9524 268.528 81.2374 268.617 81.5793C268.706 81.9213 268.746 82.3772 268.746 82.9553V86.1224C268.746 86.5457 268.762 86.8388 268.787 87.0017C268.811 87.1645 268.851 87.2866 268.908 87.3762C268.965 87.4658 269.037 87.539 269.143 87.6042C269.248 87.6693 269.426 87.7344 269.676 87.7996V88.2148H266.392V87.7996C266.61 87.7344 266.764 87.6774 266.861 87.6204C266.958 87.5716 267.039 87.4983 267.096 87.4088C267.161 87.3192 267.209 87.1808 267.25 86.9935C267.282 86.8063 267.306 86.5213 267.306 86.1387V83.9404C267.306 83.4682 267.29 83.0693 267.266 82.7599C267.241 82.4505 267.201 82.1981 267.152 82.019C267.096 81.8317 267.039 81.6852 266.958 81.5793C266.885 81.4735 266.796 81.3839 266.707 81.3025C266.61 81.2211 266.505 81.1641 266.376 81.1153C266.246 81.0746 266.076 81.0501 265.866 81.0501C265.64 81.0501 265.437 81.099 265.243 81.1885C265.049 81.2781 264.839 81.4328 264.62 81.6445C264.394 81.8562 264.232 82.0678 264.135 82.2877C264.038 82.4993 263.981 82.7599 263.981 83.0448V86.1142C263.981 86.5376 263.997 86.8307 264.022 86.9935C264.046 87.1564 264.086 87.2785 264.143 87.368C264.2 87.4576 264.272 87.5309 264.378 87.596C264.483 87.6611 264.661 87.7263 264.912 87.7914V88.2066H261.627V87.7914C261.845 87.7263 261.999 87.6693 262.096 87.6123C262.193 87.5635 262.274 87.4902 262.331 87.4006C262.396 87.3111 262.444 87.1726 262.485 86.9854C262.517 86.7981 262.541 86.5132 262.541 86.1305V83.9323C262.541 83.4356 262.525 83.0286 262.501 82.711C262.476 82.3935 262.428 82.1493 262.371 81.9539C262.315 81.7666 262.234 81.6119 262.145 81.4898C262.056 81.3758 261.959 81.2862 261.862 81.2211C261.765 81.156 261.659 81.1153 261.53 81.0827C261.401 81.0501 261.255 81.0338 261.093 81.0338C260.867 81.0338 260.648 81.0827 260.454 81.1885C260.252 81.2944 260.05 81.4409 259.839 81.6363C259.629 81.8317 259.475 82.0353 259.37 82.247C259.265 82.4586 259.208 82.6866 259.208 82.939V86.0898C259.208 86.4073 259.216 86.6516 259.232 86.8226C259.249 86.9935 259.273 87.1238 259.313 87.2215C259.346 87.3192 259.394 87.3925 259.451 87.4495C259.507 87.5065 259.588 87.5635 259.685 87.6204C259.791 87.6774 259.944 87.7263 260.147 87.7833V88.1985H256.87V87.7833C257.081 87.7181 257.234 87.6611 257.323 87.6042C257.412 87.5553 257.493 87.482 257.558 87.3925C257.623 87.3029 257.671 87.1645 257.712 86.9773C257.744 86.79 257.76 86.505 257.76 86.1142V82.4505C257.76 82.0923 257.76 81.8073 257.744 81.5875C257.736 81.3677 257.695 81.1967 257.631 81.0583C257.566 80.928 257.461 80.8303 257.323 80.7652C257.186 80.7 256.992 80.6431 256.741 80.6023V80.1546L258.698 80.0813H259.208L259.119 81.4491V81.4816Z" fill="currentColor"/>
+<path d="M276.262 87.0261L276.14 86.9935C275.655 87.4902 275.202 87.8484 274.773 88.052C274.344 88.2555 273.891 88.3613 273.414 88.3613C272.993 88.3613 272.621 88.2799 272.298 88.1171C271.974 87.9543 271.723 87.7181 271.553 87.4169C271.383 87.1157 271.294 86.7737 271.294 86.3829C271.294 85.5687 271.699 84.9337 272.5 84.4859C273.301 84.0381 274.514 83.7776 276.116 83.7125V83.167C276.116 82.5808 276.059 82.1248 275.946 81.791C275.833 81.4572 275.663 81.2048 275.42 81.0501C275.178 80.8954 274.862 80.814 274.458 80.814C274.021 80.814 273.673 80.928 273.406 81.156C273.139 81.3839 272.945 81.734 272.807 82.19H271.715V81.099C272.249 80.8222 272.694 80.6105 273.05 80.4802C273.406 80.35 273.762 80.2441 274.118 80.1708C274.474 80.0976 274.838 80.0569 275.202 80.0569C275.752 80.0569 276.197 80.1464 276.529 80.3255C276.86 80.5046 277.111 80.7733 277.281 81.1397C277.451 81.5061 277.532 82.0516 277.532 82.7843V85.7072C277.532 86.1224 277.532 86.4155 277.54 86.5865C277.548 86.7574 277.564 86.9121 277.588 87.0587C277.613 87.2052 277.661 87.3192 277.71 87.4088C277.766 87.4983 277.847 87.5716 277.952 87.6286C278.058 87.6937 278.236 87.7507 278.486 87.824V88.2392H276.197L276.237 87.0342L276.262 87.0261ZM276.116 84.3964C274.983 84.4045 274.142 84.5592 273.576 84.8523C273.009 85.1454 272.734 85.585 272.734 86.1712C272.734 86.4888 272.799 86.7411 272.929 86.9284C273.058 87.1157 273.22 87.2378 273.414 87.3111C273.608 87.3843 273.843 87.4169 274.11 87.4169C274.49 87.4169 274.83 87.3273 275.137 87.1401C275.445 86.9528 275.687 86.7167 275.857 86.4318C276.027 86.1468 276.116 85.8619 276.116 85.585V84.3964Z" fill="currentColor"/>
+<path d="M286.35 80.3825V82.1411H285.29C285.193 81.7747 285.08 81.4898 284.942 81.2781C284.805 81.0664 284.643 80.9199 284.457 80.8384C284.271 80.757 284.044 80.7163 283.769 80.7163C283.381 80.7163 283.033 80.8384 282.734 81.0908C282.435 81.3432 282.192 81.7259 282.022 82.2388C281.852 82.7517 281.755 83.3868 281.755 84.1277C281.755 84.5999 281.787 85.0395 281.852 85.4303C281.917 85.8211 282.03 86.1631 282.192 86.4399C282.354 86.7167 282.564 86.9365 282.831 87.0994C283.098 87.2541 283.43 87.3355 283.826 87.3355C284.222 87.3355 284.57 87.2622 284.902 87.1075C285.234 86.9528 285.573 86.6923 285.929 86.3096L286.407 86.8633C286.124 87.1808 285.873 87.4169 285.654 87.5879C285.436 87.7588 285.201 87.9054 284.959 88.0194C284.708 88.1334 284.465 88.2148 284.222 88.2718C283.98 88.3288 283.721 88.3532 283.43 88.3532C282.378 88.3532 281.577 88.0031 281.019 87.2948C280.461 86.5946 280.186 85.5769 280.186 84.2498C280.186 83.4193 280.339 82.6866 280.655 82.0434C280.97 81.4002 281.407 80.9117 281.965 80.5616C282.524 80.2115 283.179 80.0406 283.907 80.0406C284.36 80.0406 284.789 80.065 285.169 80.122C285.557 80.179 285.946 80.2604 286.334 80.3744L286.35 80.3825Z" fill="currentColor"/>
+<path d="M290.249 81.5142H290.282C290.718 81.0827 291.058 80.7733 291.309 80.5942C291.56 80.4151 291.81 80.2848 292.061 80.1953C292.312 80.1057 292.571 80.0569 292.862 80.0569C293.17 80.0569 293.445 80.0894 293.679 80.1627C293.922 80.236 294.132 80.35 294.31 80.4965C294.488 80.6431 294.642 80.8303 294.755 81.042C294.868 81.2618 294.957 81.5142 295.006 81.8154C295.063 82.1167 295.087 82.4912 295.087 82.9553V86.1224C295.087 86.6109 295.111 86.9447 295.152 87.1157C295.192 87.2948 295.265 87.4332 295.378 87.5309C295.483 87.6286 295.702 87.7263 296.033 87.8158V88.2311H292.741V87.8158C292.959 87.7507 293.113 87.6937 293.21 87.6367C293.307 87.5879 293.38 87.5146 293.445 87.425C293.509 87.3355 293.558 87.1971 293.598 87.0098C293.631 86.8226 293.655 86.5376 293.655 86.1549V83.9567C293.655 83.2077 293.615 82.6378 293.542 82.247C293.469 81.848 293.315 81.5549 293.097 81.3595C292.878 81.1641 292.571 81.0664 292.175 81.0664C291.948 81.0664 291.754 81.1071 291.576 81.1804C291.398 81.2618 291.196 81.4002 290.961 81.6038C290.726 81.8073 290.548 82.0108 290.427 82.2225C290.306 82.4342 290.249 82.6622 290.249 82.9064V86.1224C290.249 86.505 290.257 86.7737 290.282 86.9365C290.298 87.0994 290.338 87.2378 290.395 87.3436C290.451 87.4495 290.532 87.539 290.646 87.6123C290.759 87.6856 290.937 87.7507 291.179 87.8077V88.2229H287.871V87.8077C288.113 87.7426 288.291 87.6774 288.397 87.6123C288.502 87.5472 288.583 87.4739 288.639 87.3762C288.696 87.2785 288.744 87.1401 288.769 86.961C288.793 86.7819 288.809 86.4969 288.809 86.1142V79.0799C288.809 78.5425 288.809 78.168 288.793 77.9563C288.785 77.7446 288.761 77.5655 288.728 77.4108C288.696 77.2643 288.639 77.1421 288.575 77.0607C288.51 76.9793 288.421 76.906 288.316 76.8572C288.211 76.8083 288.008 76.7595 287.725 76.7025V76.2628L289.739 76.1814H290.241V81.4898L290.249 81.5142Z" fill="currentColor"/>
+<path d="M297.789 87.8158C298.007 87.7507 298.161 87.6937 298.25 87.6367C298.339 87.5879 298.42 87.5146 298.485 87.425C298.549 87.3355 298.598 87.1971 298.638 87.0098C298.671 86.8226 298.695 86.5376 298.695 86.1468V82.4831C298.695 82.1248 298.695 81.8399 298.679 81.62C298.671 81.4002 298.63 81.2292 298.566 81.0908C298.501 80.9606 298.396 80.8629 298.258 80.7977C298.121 80.7326 297.927 80.6756 297.676 80.6349V80.1871L299.617 80.1138H300.127V86.1224C300.127 86.6027 300.151 86.9365 300.192 87.1238C300.232 87.3111 300.321 87.4576 300.443 87.5553C300.564 87.653 300.774 87.7426 301.057 87.8077V88.2229H297.781V87.8077L297.789 87.8158ZM300.176 76.8979V78.5262H298.638V76.8979H300.176Z" fill="currentColor"/>
+<path d="M311.016 88.2229H307.723V87.8077C307.942 87.7425 308.095 87.6856 308.192 87.6286C308.29 87.5797 308.37 87.5064 308.427 87.4169C308.492 87.3273 308.54 87.1889 308.581 87.0017C308.613 86.8144 308.637 86.5294 308.637 86.1468V83.9485C308.637 83.5577 308.629 83.1995 308.605 82.882C308.581 82.5645 308.548 82.3039 308.492 82.0922C308.435 81.8887 308.379 81.7259 308.298 81.6119C308.217 81.4979 308.136 81.4002 308.031 81.3188C307.926 81.2374 307.812 81.1722 307.675 81.1234C307.537 81.0745 307.367 81.0501 307.149 81.0501C306.93 81.0501 306.728 81.0908 306.534 81.1804C306.34 81.2699 306.121 81.4165 305.895 81.6282C305.66 81.8399 305.49 82.0515 305.385 82.2551C305.28 82.4586 305.223 82.7029 305.223 82.9715V86.1061C305.223 86.5864 305.248 86.9202 305.288 87.1075C305.329 87.2948 305.418 87.4413 305.539 87.539C305.66 87.6367 305.871 87.7263 306.154 87.7914V88.2066H302.877V87.7914C303.096 87.7263 303.25 87.6693 303.339 87.6123C303.428 87.5634 303.508 87.4902 303.573 87.4006C303.638 87.311 303.686 87.1726 303.727 86.9854C303.759 86.7981 303.783 86.5132 303.783 86.1224V82.4586C303.783 82.1004 303.783 81.8154 303.767 81.5956C303.759 81.3758 303.719 81.2048 303.654 81.0664C303.589 80.9361 303.484 80.8384 303.347 80.7733C303.209 80.7082 303.015 80.6512 302.764 80.6105V80.1627L304.722 80.0894H305.232L305.143 81.4572L305.256 81.4898C305.668 81.0664 306 80.7733 306.251 80.5942C306.502 80.4151 306.761 80.2767 307.019 80.179C307.278 80.0813 307.553 80.0324 307.845 80.0324C308.136 80.0324 308.411 80.065 308.654 80.1382C308.888 80.2115 309.099 80.3174 309.277 80.4639C309.454 80.6105 309.608 80.7896 309.721 81.0094C309.835 81.2211 309.924 81.4816 309.988 81.7829C310.045 82.0841 310.077 82.4668 310.077 82.9308V86.0979C310.077 86.4806 310.086 86.7655 310.11 86.9365C310.134 87.1075 310.175 87.2459 310.223 87.3436C310.28 87.4413 310.361 87.5227 310.466 87.5797C310.571 87.6448 310.757 87.71 311.016 87.7833V88.1985V88.2229Z" fill="currentColor"/>
+<path d="M319.438 86.7981C319.082 87.1727 318.758 87.4658 318.459 87.6774C318.159 87.8891 317.836 88.0601 317.48 88.1741C317.124 88.2962 316.727 88.3532 316.299 88.3532C315.15 88.3532 314.284 88.0112 313.702 87.3192C313.119 86.6272 312.828 85.6095 312.828 84.2579C312.828 83.4193 312.974 82.6866 313.273 82.0516C313.572 81.4165 313.993 80.9199 314.543 80.5698C315.093 80.2197 315.732 80.0487 316.444 80.0487C317.003 80.0487 317.488 80.1383 317.884 80.3174C318.281 80.4965 318.596 80.7407 318.831 81.0501C319.065 81.3595 319.252 81.7503 319.381 82.2225C319.51 82.6947 319.583 83.3135 319.599 84.0788H314.341V84.2335C314.341 84.893 314.414 85.4466 314.559 85.9026C314.705 86.3503 314.948 86.7086 315.287 86.961C315.627 87.2134 316.064 87.3436 316.606 87.3436C317.059 87.3436 317.472 87.2622 317.836 87.0912C318.2 86.9203 318.564 86.6434 318.928 86.2526L319.438 86.7981ZM318.038 83.3868C318.006 82.7843 317.933 82.2877 317.812 81.905C317.69 81.5223 317.52 81.2292 317.286 81.0257C317.051 80.8222 316.744 80.7163 316.363 80.7163C315.789 80.7163 315.336 80.9443 314.988 81.4084C314.648 81.8724 314.446 82.5319 314.381 83.3868H318.03H318.038Z" fill="currentColor"/>
+<path d="M327.042 82.0353H326.241C326.12 81.7015 325.974 81.4328 325.804 81.2374C325.634 81.042 325.448 80.9117 325.238 80.8303C325.028 80.7489 324.769 80.7163 324.461 80.7163C324.016 80.7163 323.66 80.8222 323.394 81.0338C323.127 81.2455 322.997 81.5305 322.997 81.8969C322.997 82.1574 323.054 82.3691 323.159 82.5319C323.264 82.7029 323.426 82.8576 323.652 83.0041C323.879 83.1507 324.267 83.3461 324.834 83.5822C325.4 83.8264 325.837 84.0544 326.152 84.2661C326.46 84.4696 326.702 84.7139 326.88 84.9907C327.058 85.2675 327.147 85.5932 327.147 85.9758C327.147 86.4155 327.074 86.79 326.921 87.0912C326.767 87.3925 326.557 87.6367 326.29 87.8321C326.015 88.0194 325.691 88.1578 325.319 88.2474C324.947 88.3288 324.534 88.3695 324.089 88.3695C323.62 88.3695 323.167 88.3369 322.73 88.2636C322.293 88.1904 321.865 88.1008 321.444 87.9868V86.2282H322.261C322.415 86.7411 322.633 87.1157 322.932 87.3518C323.224 87.5879 323.636 87.7019 324.154 87.7019C324.356 87.7019 324.55 87.6774 324.745 87.6367C324.939 87.596 325.109 87.5227 325.254 87.425C325.408 87.3273 325.521 87.1971 325.61 87.0261C325.699 86.8551 325.748 86.6516 325.748 86.3992C325.748 86.1142 325.691 85.8781 325.578 85.699C325.465 85.5199 325.295 85.3571 325.06 85.2105C324.825 85.064 324.413 84.8604 323.822 84.608C323.313 84.3964 322.908 84.1847 322.601 83.9893C322.293 83.7857 322.051 83.5496 321.881 83.2728C321.703 82.996 321.614 82.6703 321.614 82.2958C321.614 81.8399 321.735 81.4409 321.986 81.099C322.237 80.757 322.593 80.5046 323.062 80.3255C323.531 80.1464 324.081 80.0569 324.704 80.0569C325.068 80.0569 325.424 80.0731 325.772 80.1138C326.112 80.1464 326.54 80.2197 327.058 80.3255V82.0434L327.042 82.0353Z" fill="currentColor"/>
+<path d="M52.1716 101.046C51.5729 100.834 51.395 100.053 51.8561 99.6131C53.6601 97.8789 61.3051 98.1231 64.8485 91.6343C68.0035 85.8374 70.6975 66.7045 83.2045 74.5856C95.6063 82.4098 79.5316 110.588 52.1797 101.038L52.1716 101.046Z" fill="#ED1C24"/>
+<path d="M9.94242 75.5626C9.82107 74.9357 10.4035 74.3902 11.0184 74.5694C13.413 75.2777 17.0211 82.0597 24.3748 81.905C30.9357 81.7584 48.7578 74.5368 48.2238 89.379C47.698 104.099 15.4031 104.181 9.94242 75.5626Z" fill="#ED1C24"/>
+<path d="M10.7594 26.0126C11.2367 25.5973 12.0053 25.8335 12.1509 26.4522C12.7414 28.8947 8.70458 35.4325 12.523 41.7585C15.9289 47.4088 31.0489 59.3282 18.0161 66.2812C5.08031 73.1853 -11.1319 45.0803 10.7675 26.0126H10.7594Z" fill="#ED1C24"/>
+<path d="M53.8059 1.954C54.4045 2.16568 54.5825 2.94728 54.1214 3.38693C52.3173 5.1211 44.6724 4.87685 41.129 11.3657C37.974 17.1626 35.28 36.2955 22.773 28.4144C10.3793 20.5821 26.4539 -7.59615 53.8059 1.954Z" fill="#ED1C24"/>
+<path d="M96.0348 27.4374C96.1562 28.0643 95.5737 28.6098 94.9589 28.4307C92.5643 27.7223 88.9562 20.9403 81.6025 21.095C75.0416 21.2416 57.2195 28.4632 57.7534 13.621C58.2793 -1.09911 90.5742 -1.18053 96.0348 27.4374Z" fill="#ED1C24"/>
+<path d="M95.2181 76.9874C94.7408 77.4027 93.9723 77.1665 93.8267 76.5478C93.2361 74.1053 97.2729 67.5675 93.4545 61.2415C90.0487 55.5912 74.9287 43.6718 87.9615 36.7188C100.897 29.8147 117.109 57.9197 95.21 76.9874H95.2181Z" fill="#ED1C24"/>
+</g>
+<defs>
+<clipPath id="clip0_207_239">
+<rect width="329" height="103" fill="white"/>
+</clipPath>
+</defs>
+</svg></div>
+      <div class="hero-title">Robot Arm Control</div>
+      <div class="hero-sub">All the features are in the sidebar on the left &#8592;<br>Press <b>HOME</b> first to switch the motors on.</div>
+    </fieldset>
+  </div>
+
+  <div class="page" id="paper">
+    <h2>Paper level</h2>
+    <fieldset><legend>4 points where the pen touches the paper</legend>
+      <div class="hint">If the table or paper is not level, the pen floats above it in some places and presses in others.
+        Measure 4 points — the 4 corners of where you draw, in any order — and the app works out how the paper tilts
+        (and twists), so the pen follows the paper everywhere. Measure again whenever the table or board is moved.<br>
+        For each point: support the arm and press <b>STOP</b>, move the pen by hand to <b>a few mm above</b> the corner (don't push it down),
+        press <b>HOLD HERE</b>. Lower it with <b>Pen down</b> (0.5 mm steps, then 0.1 mm) until the tip <b>just touches</b> the paper,
+        then press that point's <b>Set here</b>.</div>
+      <div class="card-footer" style="margin-top:12px;">
+        <button onclick="plJog(-1)" class="pl-jog" title="Moves the pen straight down (motors on: HOLD HERE first)">Pen down</button>
+        <button onclick="plJog(1)" class="pl-jog" title="Moves the pen straight up">Pen up</button>
+        <label class="field"><span>Step (mm)</span><select id="pl-step"><option value="0.1">0.1</option><option value="0.5" selected>0.5</option><option value="1">1</option></select></label>
+        <span id="pl-status" class="msg-at-btn" style="font-size:11px;"></span>
+      </div>
+      <table class="pl-table" id="pl-table"></table>
+      <div id="pl-summary" class="hint" style="margin-top:10px;"></div>
+      <div id="pl-warn" class="hint" style="margin-top:4px;"></div>
+      <div class="card-footer" style="margin-top:8px;">
+        <label class="field" title="How much of the measured height difference the pen follows. 100 = all of it, 50 = half, 0 = off. Lower it if the far side now presses too hard; raise it if it still floats."><span>Strength (%)</span>
+          <input id="pl-strength" type="number" min="0" max="150" step="10" style="width:70px;" onchange="plStrength()"></label>
+        <button onclick="plClear()" class="btn-danger" style="align-self:flex-end;">Clear all (flat)</button>
+      </div>
+    </fieldset>
+    <div class="back-row"><button onclick="show('home')"><svg class="ic"><use href="#i-left"/></svg>Back</button></div>
+  </div>
+
+  <div class="page" id="motors">
+    <h2>Motor settings <button onclick="show('home')" class="btn-small"><svg class="ic"><use href="#i-lock"/></svg>Lock</button></h2>
+    <fieldset class="motors-card"><legend>Motors (Position mode) — saved in settings.json</legend>
+      <div class="mrow">
+        <div class="mrow-title" title="How fast each motor speeds up and slows down on its own (Damiao units; the motors came with 2 / 2). Higher follows the drawing path more closely.">Motor ramps</div>
+        <label class="field"><span>ACC</span><input id="pos-acc" type="number" value="2" step="1" min="0.1" max="100"></label>
+        <label class="field"><span>DEC</span><input id="pos-dec" type="number" value="2" step="1" min="0.1" max="100"></label>
+        <button onclick="applyRamps()" class="btn-accent">Apply ramps</button>
+        <span id="ramps-status" class="status-text"></span>
+      </div>
+      <div class="mrow">
+        <div class="mrow-title" title="The motor's own control loops (Damiao units). Higher follows the target faster; too high buzzes or overshoots. Change ONE value at a time (at most ×2 per Apply), then run the step test.">Motor gains</div>
+        <label class="field"><span>Joint</span><select id="gain-joint" onchange="showGains()"><option value="1">J1</option><option value="2">J2</option><option value="3">J3</option></select></label>
+        <label class="field"><span>Pos. KP</span><input id="g-kp_apr" type="number" step="any" min="0"></label>
+        <label class="field"><span>Pos. KI</span><input id="g-ki_apr" type="number" step="any" min="0"></label>
+        <label class="field"><span>Speed KP</span><input id="g-kp_asr" type="number" step="any" min="0"></label>
+        <label class="field"><span>Speed KI</span><input id="g-ki_asr" type="number" step="any" min="0"></label>
+        <button onclick="applyGains(false)" class="btn-accent">Apply gains</button>
+        <button onclick="applyGains(true)" title="Back to the gains first read from this joint's motor">Restore original</button>
+      </div>
+      <div class="mrow">
+        <div class="mrow-title" title="Moves the selected joint by this much and back (J2/J3 the way that lifts the pen) and measures how fast it gets there. Lift the pen off the paper first.">Step test</div>
+        <label class="field"><span>Step (°)</span><input id="step-deg" type="number" value="1" step="0.5" min="0.1" max="3"></label>
+        <button onclick="gainStep()" class="btn-accent">Run step test</button>
+        <span id="gains-status" class="status-text"></span>
+      </div>
+      <div class="mrow">
+        <div class="mrow-title">Corrections</div>
+        <label class="field" title="Shifts targets towards/away from the base by half this much in the direction of travel, to take up the play between motors and pen (measured 2–3 mm). 0 = off."><span>Play comp. (mm)</span><input id="play-mm" type="number" value="3" step="0.5" min="-5" max="5"></label>
+        <label class="field" title="Same, sideways (base joint J1 play at the pen). 0 = off."><span>Sideways (mm)</span><input id="side-mm" type="number" value="1" step="0.25" min="-5" max="5"></label>
+        <label class="field" title="How late the motors follow (0.7 s with the original gains, ~0.08 s after tuning — leave 0). Targets are sent this much ahead along the path. 0 = off."><span>Lag comp. (s)</span><input id="lag-s" type="number" value="0" step="0.05" min="0" max="1.5"></label>
+        <button onclick="applyCorrections()" class="btn-accent">Apply corrections</button>
+        <span id="corr-status" class="status-text"></span>
+      </div>
+      <div class="mrow">
+        <div class="mrow-title" title="After the arm was taken apart: press STOP (motors off, support the arm), hold the arm in the 0° pose — base pointing straight ahead, upper arm straight up, forearm level — then Save zero. Each motor keeps its zero, also after power off.">Zero position</div>
+        <label class="field"><span>Joints</span><select id="zero-joints"><option value="1,2,3">All</option><option value="1">J1</option><option value="2">J2</option><option value="3">J3</option></select></label>
+        <span id="zero-angles" class="status-text" style="font-family:monospace;min-width:230px;">J1 —  J2 —  J3 —</span>
+        <button onclick="saveZero()" class="btn-accent">Save zero</button>
+        <span id="zero-status" class="status-text"></span>
+      </div>
+      <div class="hint" style="margin-top:12px;">When the board is found, the app switches the motors to Position mode and
+        writes these settings into them. Applying ramps or gains switches the motors off for a moment: support the arm.</div>
+    </fieldset>
+    <div class="back-row"><button onclick="show('home')"><svg class="ic"><use href="#i-left"/></svg>Back</button></div>
+  </div>
+
+  <div class="page" id="ik">
+    <h2>Inverse Kinematics</h2>
+    <fieldset class="axis-card"><legend>Position</legend>
+      <div class="xyz-row" id="ik-jog-grid">
+        <div class="axis-col">
+          <label class="field"><span>X (cm)</span><input id="x" type="number" value="0" step="0.01"></label>
+          <div class="axis-btns"><button id="ik-xm">X-</button><button id="ik-xp">X+</button></div>
+        </div>
+        <div class="axis-col">
+          <label class="field"><span>Y (cm)</span><input id="y" type="number" value="0" step="0.01"></label>
+          <div class="axis-btns"><button id="ik-ym">Y-</button><button id="ik-yp">Y+</button></div>
+        </div>
+        <div class="axis-col">
+          <label class="field"><span>Z (cm)</span><input id="z" type="number" value="0" step="0.01"></label>
+          <div class="axis-btns"><button id="ik-zm">Z-</button><button id="ik-zp">Z+</button></div>
+        </div>
+      </div>
+      <div class="inc-row">
+        <label class="field"><span>Increment (cm)</span><input id="cart-cm" type="number" value="1"></label>
+        <button onclick="calibrate()" class="btn-ghost">Calibrate to Zero</button>
+      </div>
+      <div class="card-footer" style="margin-top:14px;">
+        <button onclick="ikMoveToPosition()" id="ik-move-btn" class="btn-primary btn-pill"><svg class="ic"><use href="#i-play"/></svg>Move to Position</button>
+        <span id="ik-move-status" style="font-size:11px;"></span>
+      </div>
+    </fieldset>
+    <div class="back-row"><button onclick="show('home')"><svg class="ic"><use href="#i-left"/></svg>Back</button></div>
+  </div>
+
+  <div class="page" id="fk">
+    <h2>Forward Kinematics</h2>
+    <fieldset><legend>Joint Angles</legend>
+      <div class="row">
+        <label>&#952;1:</label><input id="t1" type="number" value="0" step="0.01">
+        <label>&#952;2:</label><input id="t2" type="number" value="8.22" step="0.01">
+        <label>&#952;3:</label><input id="t3" type="number" value="-0.59" step="0.01">
+      </div>
+      <div class="row">
+        <label title="How fast each joint turns for this move (the pen path is not a straight line)">Joint speed (rad/s):</label>
+        <input id="speed" type="number" value="2" step="0.1" min="0.1" max="3.8">
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button onclick="moveJoint()" class="btn-primary btn-pill"><svg class="ic"><use href="#i-play"/></svg>Move to Angles</button>
+      </div>
+    </fieldset>
+    <div class="back-row"><button onclick="show('home')"><svg class="ic"><use href="#i-left"/></svg>Back</button></div>
+  </div>
+
+  <div class="page" id="seq">
+    <h2>Sequence</h2>
+    <div id="seq-inner">
+
+      <div id="seq-left">
+        <fieldset><legend>Position</legend>
+          <div class="xyz-row" id="sq-jog-grid">
+            <div class="axis-col">
+              <label class="field"><span>X (cm)</span><input id="sq-x" type="number" value="0" step="0.01"></label>
+              <div class="axis-btns"><button onclick="sqJog('x-')">X-</button><button onclick="sqJog('x+')">X+</button></div>
+            </div>
+            <div class="axis-col">
+              <label class="field"><span>Y (cm)</span><input id="sq-y" type="number" value="0" step="0.01"></label>
+              <div class="axis-btns"><button onclick="sqJog('y-')">Y-</button><button onclick="sqJog('y+')">Y+</button></div>
+            </div>
+            <div class="axis-col">
+              <label class="field"><span>Z (cm)</span><input id="sq-z" type="number" value="0" step="0.01"></label>
+              <div class="axis-btns"><button onclick="sqJog('z-')">Z-</button><button onclick="sqJog('z+')">Z+</button></div>
+            </div>
+          </div>
+          <div class="inc-row">
+            <label class="field"><span>Inc (cm)</span><input id="sq-cart-cm" type="number" value="1"></label>
+            <button onclick="sqCalibrate()" class="btn-ghost">Calibrate to Zero</button>
+          </div>
+          <div class="card-footer">
+            <button onclick="sqMoveToPosition()" id="sq-move-btn" class="btn-primary btn-pill"><svg class="ic"><use href="#i-play"/></svg>Move to Position</button>
+            <button onclick="recordPosition()" class="btn-accent"><svg class="ic"><use href="#i-pin"/></svg>Record Position</button>
+            <button id="approach-btn" onclick="toggleApproach()" class="btn-ghost btn-toggle" title="When on, Record Position records 3 steps: above the point, the point, and above it again">Approach</button>
+            <button id="autodelay-btn" onclick="toggleAutoDelay()" class="btn-ghost btn-toggle" title="When on, every step you record gets a delay step after it">Delay</button>
+            <span id="sq-move-status" style="font-size:11px;"></span>
+            <span id="pos-status"></span>
+          </div>
+        </fieldset>
+
+        <fieldset><legend>Delay</legend>
+          <div class="row">
+            <label class="field"><span>Time</span><input id="delay-time" type="number" value="1000"></label>
+            <label class="field"><span>Unit</span><select id="delay-unit"><option value="ms">ms</option><option value="s">seconds</option></select></label>
+            <button onclick="recordDelay()" class="btn-delay" style="align-self:flex-end;">+ Record Delay</button>
+            <span id="delay-status" class="msg-at-btn"></span>
+          </div>
+        </fieldset>
+
+        <fieldset><legend>Digital Output</legend>
+          <div class="row">
+            <label class="field"><span>DO</span><select id="direct-do-pin"></select></label>
+            <label class="field"><span>Set to</span><select id="direct-do-state"><option value="low">Low</option><option value="high">High</option></select></label>
+            <button onclick="applyDirectDO()" title="Sets the output now">Apply now</button>
+            <button onclick="recordDirectDO()" class="btn-delay">+ Record</button>
+            <span id="direct-do-status" class="msg-at-btn"></span>
+          </div>
+          <div class="io-note" data-io="do"></div>
+        </fieldset>
+
+        <fieldset><legend>Conditional Logic</legend>
+          <div class="row">
+            <div class="seg"><button id="tab-if" class="active" onclick="setMode('IF')" title="Checks the input once">IF</button><button id="tab-while" onclick="setMode('WHILE')" title="Keeps going while the input stays in that state">WHILE</button></div>
+            <label class="field"><span>DI</span><select id="di-pin"></select></label>
+            <label class="field"><span>is</span><select id="di-state"><option value="low">Low</option><option value="high">High</option></select></label>
+            <label class="field"><span>Then</span><select id="action-type" onchange="updateActionPanel()">
+              <option value="do">Digital output</option><option value="move">Move to position</option><option value="alarm">Alarm</option></select></label>
+          </div>
+          <div class="row" id="action-do-panel">
+            <label class="field"><span>DO</span><select id="do-pin"></select></label>
+            <label class="field"><span>Set to</span><select id="do-state"><option value="low">Low</option><option value="high">High</option></select></label>
+          </div>
+          <div class="row" id="action-move-panel" style="display:none">
+            <label class="field"><span>X (cm)</span><input type="number" id="cond-x" value="0" step="0.01" style="width:80px;"></label>
+            <label class="field"><span>Y (cm)</span><input type="number" id="cond-y" value="0" step="0.01" style="width:80px;"></label>
+            <label class="field"><span>Z (cm)</span><input type="number" id="cond-z" value="0" step="0.01" style="width:80px;"></label>
+            <button onclick="copyJogPos()" class="btn-ghost" title="Takes X, Y, Z from the Position boxes above">Copy position</button>
+          </div>
+          <div class="row" id="action-alarm-panel" style="display:none">
+            <label class="field"><span>Alarm</span><select id="alarm-state"><option value="low">Off</option><option value="high">On</option></select></label>
+          </div>
+          <div class="hint" id="cond-hint"></div>
+          <div class="row">
+            <button onclick="applyAction()" title="Runs this condition now">Apply now</button>
+            <button onclick="recordAction()" class="btn-delay">+ Record</button>
+            <span id="action-status" class="msg-at-btn"></span>
+          </div>
+          <div class="io-note" data-io="cond"></div>
+        </fieldset>
+
+        <fieldset><legend>End Effector</legend>
+          <div class="row">
+            <label class="field"><span>Tool</span><select id="ee-type" onchange="eeLabels()"><option value="gripper">Gripper</option><option value="suction">Suction cup</option></select></label>
+            <label class="field" title="The gripper / suction cup is always on its own pin (PB10): closed / on = High, open / off = Low"><span>Pin</span><b id="ee-pin" style="padding:6px 0;">PB10</b></label>
+            <label class="field"><span>State</span><select id="ee-state"><option value="open">Open</option><option value="closed">Closed</option></select></label>
+            <label class="field"><span>J4</span><select id="has-j4" onchange="toggleJ4()"><option value="no">No J4</option><option value="yes">Set J4 angle</option></select></label>
+            <label class="field" id="j4-panel" style="display:none"><span>J4 angle (°)</span><input id="j4-angle" type="number" value="0" step="0.1" style="width:80px;"></label>
+          </div>
+          <div class="row">
+            <button onclick="applyEE()" title="Sets the tool now">Apply now</button>
+            <button onclick="recordEE()" class="btn-delay">+ Record</button>
+            <span id="ee-status" class="msg-at-btn"></span>
+          </div>
+          <div class="io-note" data-io="ee"></div>
+        </fieldset>
+      </div>
+
+      <div id="seq-right">
+        <fieldset class="seq-card">
+          <legend>Recorded Sequence <span id="seq-count" style="font-weight:normal;opacity:.7;"></span></legend>
+          <div id="seq-empty" class="empty-state"><b>No steps yet</b><span>Move the arm (jog it, or by hand after STOP), then press Record Position — or record a delay, an output, a condition or a tool step.</span></div>
+          <div id="seq-list" class="seq-list" style="display:none;"></div>
+          <div class="card-footer">
+            <button onclick="runSequence()" class="btn-primary btn-pill"><svg class="ic"><use href="#i-play"/></svg>Run Sequence</button>
+            <label class="inline">Loops <input id="seq-loops" type="number" min="1" step="1" value="1"></label>
+            <label class="inline"><input id="seq-forever" type="checkbox" onchange="document.getElementById('seq-loops').disabled=this.checked"> Forever</label>
+            <span id="seq-loop-status" style="font-size:11px;color:var(--text-secondary);"></span>
+            <span class="spacer"></span>
+            <button id="seq-stop-loop" onclick="stopSequenceLoop()" disabled class="btn-danger"><svg class="ic"><use href="#i-stop"/></svg>Stop Loop</button>
+            <button onclick="clearSequence()" class="btn-ghost"><svg class="ic"><use href="#i-x"/></svg>Clear All</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Saved Sequences</legend>
+          <div class="save-row">
+            <input id="save-name" type="text" placeholder="Sequence name...">
+            <button onclick="saveSequence()" class="btn-accent"><svg class="ic"><use href="#i-save"/></svg>Save</button>
+          </div>
+          <span id="save-load-status"></span>
+          <div id="saved-empty" class="empty-note">No saved sequences yet.</div>
+          <div class="saved-list" id="saved-list" style="display:none;"></div>
+          <div class="btn-row">
+            <button onclick="loadSelectedSequence()" class="btn-success"><svg class="ic"><use href="#i-upload"/></svg>Load Selected</button>
+            <button onclick="deleteSelectedSequence()" class="btn-danger"><svg class="ic"><use href="#i-trash"/></svg>Delete Selected</button>
+          </div>
+          <div class="io-row">
+            <button onclick="exportSequences()"><svg class="ic"><use href="#i-download"/></svg>Export Project</button>
+            <label class="import-btn">
+              <svg class="ic"><use href="#i-upload"/></svg>Import Project
+              <input type="file" accept=".json" onchange="importSequences(event)" style="display:none;">
+            </label>
+          </div>
+          <input id="imported-file-name" type="text" readonly placeholder="No imported file">
+        </fieldset>
+      </div>
+    </div>
+    <div class="back-row"><button onclick="show('home')"><svg class="ic"><use href="#i-left"/></svg>Back</button></div>
+  </div>
+
+  <div class="page" id="gcode">
+    <h2>G-code</h2>
+    <div id="gc-inner">
+      <div id="gc-left">
+        <fieldset class="gc-card">
+          <legend>Program</legend>
+          <div class="row">
+            <label class="file-btn">
+              <span><svg class="ic"><use href="#i-folder"/></svg>Open file...</span>
+              <input type="file" accept=".gcode,.gc,.nc,.ngc,.tap,.txt" onchange="gcLoadFile(event)" style="display:none;">
+            </label>
+            <label class="file-btn" title="Makes G-code from a picture. Best with black-and-white drawings (line art or stencils): thin lines are drawn once, wide black areas are outlined and filled. Phone screenshots are cut to the drawing. Photos with a face: background left out.">
+              <span><svg class="ic"><use href="#i-image"/></svg>Picture &#8594; G-code...</span>
+              <input type="file" accept="image/*" onchange="gcLoadImage(event)" style="display:none;">
+            </label>
+            <button onclick="gcSaveFile()" title="Saves the G-code below as a .gcode file"><svg class="ic"><use href="#i-save"/></svg>Save</button>
+            <span id="gc-file-name"></span>
+          </div>
+          <div class="row" style="font-size:11px;" title="Changing a value converts the last picture again">
+            <label>Picture: size</label><input id="gc-img-size" type="number" step="5" min="5" onchange="gcConvertImage()" style="width:58px;"><label>mm,</label>
+            <label title="Speed of the lines and outlines (most of a line drawing). Higher is faster but small details get less exact.">lines at F</label><input id="gc-img-feed" type="number" step="100" min="10" max="5000" onchange="gcConvertImage()" style="width:66px;"><label>mm/min,</label>
+            <label>fill lines every</label><input id="gc-img-fill" type="number" step="0.1" min="0" onchange="gcConvertImage()" style="width:58px;"><label>mm (0 = outlines only),</label>
+            <label title="Speed of the fill lines (long straight lines). Outlines and small details are drawn at the normal speed (F in the G-code).">at F</label><input id="gc-img-fill-feed" type="number" step="100" min="10" max="10000" onchange="gcConvertImage()" style="width:66px;"><label>mm/min</label>
+          </div>
+          <textarea id="gc-text" spellcheck="false" placeholder="Paste G-code here, e.g.&#10;G21 G90&#10;G0 X0 Y0 Z5&#10;G1 Z0 F600&#10;G1 X50 Y0&#10;G2 X50 Y50 I0 J25&#10;G1 X0 Y50&#10;G1 X0 Y0&#10;G0 Z5"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Placement on the robot (cm, same frame as the IK tab)</legend>
+          <div class="hint" style="margin-bottom:6px;">G-code (0,0,0) at:</div>
+          <div class="xyz-row" id="gc-jog-grid">
+            <div class="axis-col">
+              <label class="field"><span>X (cm)</span><input id="gc-ox" type="number" value="25" step="0.1"></label>
+              <div class="axis-btns"><button onclick="gcJog('x-')">X-</button><button onclick="gcJog('x+')">X+</button></div>
+            </div>
+            <div class="axis-col">
+              <label class="field"><span>Y (cm)</span><input id="gc-oy" type="number" value="0" step="0.1"></label>
+              <div class="axis-btns"><button onclick="gcJog('y-')">Y-</button><button onclick="gcJog('y+')">Y+</button></div>
+            </div>
+            <div class="axis-col">
+              <label class="field"><span>Z (cm)</span><input id="gc-oz" type="number" value="10" step="0.1"></label>
+              <div class="axis-btns"><button onclick="gcJog('z-')">Z-</button><button onclick="gcJog('z+')">Z+</button></div>
+            </div>
+          </div>
+          <div class="inc-row" style="margin-bottom:8px;">
+            <label class="field"><span>Inc (cm)</span><input id="gc-jog-cm" type="number" value="1" step="0.1" min="0.01"></label>
+            <button id="gc-goto-origin" onclick="gcGotoOrigin()"><svg class="ic"><use href="#i-target"/></svg>Go to origin</button>
+            <button onclick="gcUseArmPosition()" title="The origin becomes where the pen is now (also after moving the arm by hand with the motors off)"><svg class="ic"><use href="#i-pin"/></svg>Use arm position</button>
+            <span id="gc-jog-status" class="msg-at-btn" style="font-size:11px;"></span>
+          </div>
+          <div class="hint">Jogging moves the arm and the origin together: jog the tool tip to where the drawing should start, e.g. touching the paper.
+            Or by hand: press STOP (support the arm), put the pen tip on the paper where the drawing should start, press <b>HOLD HERE</b> (the origin follows the arm). With <b>First line starts at the origin</b> ticked, the first line is drawn from that point; without it, that point is the drawing's lower-left corner.</div>
+          <div class="row">
+            <label>XY scale:</label><input id="gc-scale" type="number" value="1" step="0.1" min="0.01">
+            <label>Rotate XY:</label>
+            <select id="gc-rot" onchange="gcPreviewNote(); if (gcLast) gcConvert();"><option value="0">0&deg;</option><option value="90" selected>90&deg;</option><option value="180">180&deg;</option><option value="270">270&deg;</option></select>
+            <label title="On: the drawing is moved so its first line starts at the origin (where you put the pen, e.g. with HOLD HERE). Off: the origin is the G-code's 0,0 (the lower-left corner of a picture)."><input type="checkbox" id="gc-first-line" checked onchange="if (gcLast) gcConvert();"> First line starts at the origin</label>
+            <label>Default units:</label>
+            <select id="gc-units"><option value="mm">mm (G21)</option><option value="in">inch (G20)</option></select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Options</legend>
+          <div class="row">
+            <label><input type="checkbox" id="gc-use-f" checked> Use F feed rate</label>
+            <label style="margin-left:8px;">Arc segment (mm):</label><input id="gc-arc-seg" type="number" value="0.5" step="0.1" min="0.1">
+            <label>G4 P in:</label>
+            <select id="gc-p-unit"><option value="ms">ms (Marlin)</option><option value="s">seconds (Grbl/LinuxCNC)</option></select>
+          </div>
+        </fieldset>
+        <div class="row actions-row">
+          <button onclick="gcPreview()" class="btn-accent"><svg class="ic"><use href="#i-check"/></svg>Convert &amp; Check</button>
+          <button id="gc-run-btn" onclick="gcRun()" class="btn-primary btn-pill"><svg class="ic"><use href="#i-play"/></svg>Run G-code</button>
+          <button id="gc-box-btn" onclick="gcBoxing()" title="The pen goes round a rectangle around the drawing, above the paper (height in settings.json, boxing), so you can check the paper fits"><svg class="ic"><use href="#i-box"/></svg>Boxing</button>
+          <button onclick="gcToSequence()"><svg class="ic"><use href="#i-right"/></svg>Load into Sequence</button>
+        </div>
+        <div id="gc-status"></div>
+      </div>
+      <div id="gc-right">
+        <fieldset class="gc-card">
+          <legend>Top view preview</legend>
+          <div class="legend-row">
+            <span>&uarr; +X (away from base) &nbsp; &larr; +Y</span>
+            <span style="color:#f9a825;">&#9644; to draw</span>
+            <span style="color:#ed1c24;">&#9644; drawn</span>
+            <span style="color:#888;">- - pen up</span>
+            <span style="color:#22c55e;">&#9679; start</span>
+            <span style="color:#38bdf8;">&#9679; pen now</span>
+            <span style="color:#c084fc;">&#9679; problem</span>
+            <span id="gc-prev-note" style="color:var(--text-secondary);"></span>
+          </div>
+          <canvas id="gc-canvas"></canvas>
+          <div id="gc-summary"></div>
+        </fieldset>
+      </div>
+    </div>
+    <div class="back-row"><button onclick="show('home')"><svg class="ic"><use href="#i-left"/></svg>Back</button></div>
+  </div>
+
+</div>
+
+<script>
+const API = location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:5050';   // '' = served by app.py
+let sequence = [];
+let savedSequences = {};
+let selectedSavedName = null;
+let dragSrcIndex = null;
+
+(function loadFromStorage() {
+  try { const raw = localStorage.getItem('robot_sequences'); if (raw) savedSequences = JSON.parse(raw); } catch(e) {}
+  renderSavedList();
+})();
+
+function persistSaved() {
+  try { localStorage.setItem('robot_sequences', JSON.stringify(savedSequences)); } catch(e) {}
+}
+
+
+
+// ── White / dark mode (remembered in this browser) ──
+function toggleTheme() {
+  const light = document.documentElement.dataset.theme !== 'light';
+  if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('robox_theme', light ? 'light' : 'dark'); } catch (e) {}
+  updateThemeBtn();
+  if (gcLast) gcDraw(gcLast, gcBadStep);
+}
+const SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round">'
+  + '<circle cx="12" cy="12" r="4.5" fill="#fbbf24"/>'
+  + '<path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>';
+const MOON_ICON = '<svg viewBox="0 0 24 24"><path fill="#475569" d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
+function updateThemeBtn() {
+  const light = document.documentElement.dataset.theme === 'light';
+  document.getElementById('theme-btn').innerHTML = light ? MOON_ICON : SUN_ICON;
+}
+
+// ── In-app dialogs instead of the browser's confirm()/prompt() ──
+// Resolves to true/false (confirm) or the typed text / null (prompt).
+function appDialog(message, { title = 'Please confirm', okText = 'OK', input = null } = {}) {
+  const box = document.getElementById('dlg-box'), form = document.getElementById('dlg-form');
+  const inp = document.getElementById('dlg-input'), cancel = document.getElementById('dlg-cancel');
+  document.getElementById('dlg-title').textContent = title;
+  document.getElementById('dlg-msg').textContent = message;
+  document.getElementById('dlg-ok').textContent = okText;
+  inp.style.display = input === null ? 'none' : '';
+  inp.value = input === null ? '' : input;
+  box.style.display = 'flex';
+  (input === null ? document.getElementById('dlg-ok') : inp).focus();
+  if (input !== null) inp.select();
+  return new Promise(resolve => {
+    const done = ok => {
+      box.style.display = 'none';
+      form.onsubmit = cancel.onclick = box.onmousedown = document.onkeydown = null;
+      resolve(input === null ? ok : (ok ? inp.value : null));
+    };
+    form.onsubmit = e => { e.preventDefault(); done(true); };
+    cancel.onclick = () => done(false);
+    box.onmousedown = e => { if (e.target === box) done(false); };
+    document.onkeydown = e => { if (e.key === 'Escape') done(false); };
+  });
+}
+const appConfirm = (message, opts) => appDialog(message, opts);
+const appPrompt  = (message, value, opts) => appDialog(message, Object.assign({ input: value || '' }, opts));
+
+async function stopRobot() {
+  await api('stop', {});
+}
+
+async function homeRobot() {
+  await api('home', {});
+}
+
+async function holdHere() {
+  const r = await api('hold_here', {});
+  // the arm was put on the paper by hand: that is where the drawing starts (G-code origin)
+  if (r && r.ok && Array.isArray(r.xyz)) gcSetOrigin(r.xyz);
+}
+
+
+
+function show(id) {
+  if (id !== 'motors') unlockKey = null;     // leaving Motor settings locks them again
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('#sidebar [data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === id));
+  if (id === 'gcode' && gcLast) gcDraw(gcLast, gcBadStep);
+  if (id === 'paper') plLoad();
+  if (id === 'seq') { ioLoad(); updateActionPanel(); }
+}
+
+/* ══════════════ Paper level ══════════════ */
+async function plLoad() {
+  try { plShow(await (await fetch(API + '/paper_level')).json()); } catch (e) {}
+}
+
+function plShow(r) {
+  const pts = r.points || [null, null, null, null], info = r.info || {};
+  if (r.strength !== undefined) document.getElementById('pl-strength').value = Math.round(r.strength * 100);
+  const rows = pts.map((p, i) => `<tr><td>Point ${i + 1}${p && p.ref ? ' (reference)' : ''}</td>`
+    + (p ? `<td>${p.x.toFixed(2)}</td><td>${p.y.toFixed(2)}</td><td>${p.z.toFixed(2)}</td><td>${p.ref ? '—' : (p.dz_mm > 0 ? '+' : '') + p.dz_mm.toFixed(1)}</td>`
+         : '<td>—</td><td>—</td><td>—</td><td></td>')
+    + `<td><button onclick="plSet(${i})" title="Saves where the pen tip is now as point ${i + 1}">Set here</button></td>`
+    + `<td>${p ? `<button class="del-btn" title="Delete point ${i + 1}" onclick="plDelete(${i})">&times;</button>` : ''}</td></tr>`).join('');
+  document.getElementById('pl-table').innerHTML =
+    `<tr><th>Point</th><th>X (cm)</th><th>Y (cm)</th><th>Paper Z (cm)</th><th>vs reference (mm)</th><th></th><th></th></tr>${rows}`;
+  const n = info.n || 0, f = v => `${Math.abs(v).toFixed(1)} mm ${v < 0 ? 'lower' : 'higher'}`;
+  let sum;
+  if (n < 2) sum = `${n} of 4 points — the paper counts as flat until there are at least 2.`;
+  else if (info.kind === 'line') sum = `${n} of 4 points, in a row — the pen follows the slope along that line only. Measure the 4 corners for tilt both ways.`;
+  else sum = `${n} of 4 points. Going 10 cm towards +X the paper gets ${f(info.tilt_x_mm)}; 10 cm towards +Y, ${f(info.tilt_y_mm)}.`
+           + (n < 4 ? ' Add the 4th point for a twist as well.' : '') + ' The point nearest the arm is the reference.';
+  document.getElementById('pl-summary').textContent = sum;
+  const w = document.getElementById('pl-warn');
+  if (info.warp_mm !== undefined) {
+    const bad = info.warp_mm > 1.0;
+    w.style.color = bad ? 'var(--err)' : 'var(--text-secondary)';
+    w.textContent = bad
+      ? `The 4 points are ${info.warp_mm.toFixed(1)} mm off one flat plane — the paper is warped, or a point was not measured right (pen pushed in, or not touching). Measure them again if unsure.`
+      : `The 4 points lie on one flat plane (within ${info.warp_mm.toFixed(1)} mm) — good.`;
+  } else w.textContent = '';
+}
+
+async function plChange(data, okMsg) {
+  const r = await api('paper_level', data);
+  if (r.points) plShow(r);
+  flashStatus('pl-status', r.ok ? okMsg : (r.error || 'Failed'), r.ok ? 'var(--ok)' : 'var(--err)');
+}
+
+function plSet(i) { return plChange({ action: 'set', slot: i }, `Point ${i + 1} saved`); }
+function plStrength() {
+  const v = parseFloat(document.getElementById('pl-strength').value);
+  if (isNaN(v)) return;
+  return plChange({ action: 'strength', value: v / 100 }, `Strength ${v} %`);
+}
+
+let plJogBusy = false;
+async function plJog(sign) {
+  if (plJogBusy) return;
+  plJogBusy = true;
+  document.querySelectorAll('.pl-jog').forEach(b => b.disabled = true);
+  try {
+    const st = await (await fetch(API + '/status')).json();
+    if (!st.motors_on) { flashStatus('pl-status', 'Motors are off — press HOLD HERE first', 'var(--err)'); return; }
+    const step = parseFloat(document.getElementById('pl-step').value) / 10;     // mm → cm
+    const r = await api('move_cartesian', { x: st.xyz[0], y: st.xyz[1], z: +(st.xyz[2] + sign * step).toFixed(3) });
+    flashStatus('pl-status', r && r.ok ? `Pen ${sign < 0 ? 'down' : 'up'} ${step * 10} mm` : 'Move failed — see the log', r && r.ok ? 'var(--ok)' : 'var(--err)');
+  } catch (e) {
+    flashStatus('pl-status', 'Board not connected', 'var(--err)');
+  } finally {
+    plJogBusy = false;
+    document.querySelectorAll('.pl-jog').forEach(b => b.disabled = false);
+  }
+}
+function plDelete(i) { return plChange({ action: 'delete', slot: i }, `Point ${i + 1} deleted`); }
+async function plClear() {
+  if (!(await appConfirm('Delete all 4 paper level points? The paper then counts as flat.', { title: 'Clear paper level', okText: 'Clear' }))) return;
+  return plChange({ action: 'clear' }, 'Cleared — paper counts as flat');
+}
+
+/* ══════════════ G-code ══════════════ */
+let gcLast = null;      // last parse result
+let gcBadStep = null;   // step index reported unreachable by /check_path
+
+function gcLoadFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    gcImage = null;
+    document.getElementById('gc-text').value = e.target.result;
+    document.getElementById('gc-file-name').textContent = file.name;
+    gcPreview();
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ── Picture → G-code (image_to_gcode.py on the server) ──
+let gcImage = null;     // the last picture; converted again when its options change
+
+function gcLoadImage(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  gcImage = file;
+  gcConvertImage();
+}
+
+async function gcConvertImage() {
+  if (!gcImage) return;
+  const form = new FormData();
+  form.append('image', gcImage);
+  for (const [k, id] of [['size_mm', 'gc-img-size'], ['fill_mm', 'gc-img-fill'], ['feed_mm_min', 'gc-img-feed'], ['fill_feed_mm_min', 'gc-img-fill-feed']])
+    form.append(k, document.getElementById(id).value);
+  // stencil style and the photo dark level: always the settings.json values (image_to_gcode)
+  gcStatus('Converting ' + gcImage.name + '...', 'var(--text-secondary)');
+  let res, r;
+  try { res = await fetch(API + '/image_to_gcode', { method: 'POST', body: form }); }
+  catch (e) { gcStatus('Could not reach the server to convert the picture.', 'var(--err)'); return; }
+  if (res.status === 404) {
+    gcStatus('✗ The app running is an older version without the picture converter: press Quit in the sidebar, then start it again from the desktop icon.', 'var(--err)');
+    return;
+  }
+  try { r = await res.json(); }
+  catch (e) { gcStatus('✗ The server could not convert the picture (error ' + res.status + ').', 'var(--err)'); return; }
+  if (!r.ok) { gcStatus('✗ ' + r.error, 'var(--err)'); return; }
+  const i = r.info;
+  document.getElementById('gc-text').value = r.gcode;
+  document.getElementById('gc-file-name').textContent = gcImage.name + ' → ' + i.width_mm + ' × ' + i.height_mm +
+    ' mm, ' + i.strokes + ' strokes, about ' + Math.round(i.minutes) + ' min' +
+    ({ portrait: ' (face found: background left out)', photo: ' (photo, no face found)' }[i.kind] || '');
+  gcPreview();
+}
+
+function gcSaveFile() {
+  const text = document.getElementById('gc-text').value;
+  if (!text.trim()) { gcStatus('Nothing to save.', 'var(--err)'); return; }
+  const shown = document.getElementById('gc-file-name').textContent.split(' → ')[0].trim();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = (shown.replace(/\.[^.]*$/, '') || 'drawing') + '.gcode';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+fetch(API + '/image_to_gcode').then(r => r.json()).then(r => {
+  if (!r.ok) return;
+  document.getElementById('gc-img-size').value = r.defaults.size_mm;
+  document.getElementById('gc-img-fill').value = r.defaults.fill_mm;
+  document.getElementById('gc-img-feed').value = r.defaults.feed_mm_min;
+  document.getElementById('gc-img-fill-feed').value = r.defaults.fill_feed_mm_min;
+  const rot = ((+r.defaults.rotate_deg || 0) % 360 + 360) % 360;
+  if ([0, 90, 180, 270].includes(rot)) document.getElementById('gc-rot').value = rot;
+  const prev = r.defaults.preview_rotate_deg;
+  gcPreviewTurn = prev === undefined || prev === null ? 0 : (+prev || 0) - rot;
+  if (r.defaults.start_at_first_line !== undefined) document.getElementById('gc-first-line').checked = !!r.defaults.start_at_first_line;
+  gcPreviewNote();
+  if (gcLast) gcDraw(gcLast, gcBadStep);
+}).catch(() => {});
+
+function gcOptions() {
+  const num = (id, def) => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? def : v; };
+  return {
+    ox: num('gc-ox', 0), oy: num('gc-oy', 0), oz: num('gc-oz', 0),
+    scale: num('gc-scale', 1) || 1,
+    rot: +document.getElementById('gc-rot').value,
+    unitCm: document.getElementById('gc-units').value === 'in' ? 2.54 : 0.1,
+    useF: document.getElementById('gc-use-f').checked,
+    arcSegCm: Math.max(0.02, num('gc-arc-seg', 2) / 10),
+    pInMs: document.getElementById('gc-p-unit').value === 'ms',
+    firstLine: document.getElementById('gc-first-line').checked,
+  };
+}
+
+// Where the G-code's first drawn line starts (G-code frame, cm), or null: the first feed move
+// (G1/G2/G3) that goes sideways.
+function gcFirstLineStart(text, o) {
+  const r = gcParse(text, Object.assign({}, o, { ox: 0, oy: 0, oz: 0, rot: 0, scale: 1, firstLine: false }));
+  const s = r.segs.find(s => !s.rapid && (s.a.x !== s.b.x || s.a.y !== s.b.y));
+  return s ? { x: s.a.x, y: s.a.y } : null;
+}
+
+// Parses G-code into dashboard sequence steps (robot user-space, cm).
+// Supports G0/G1 lines, G2/G3 arcs (I/J or R, XY plane), G4 dwell,
+// G20/G21 units, G90/G91 absolute/relative, F feed. M-codes other than M2/M30 are ignored.
+function gcParse(text, o) {
+  const steps = [], segs = [], warnings = new Set(), stepPts = {};
+  const cosR = Math.cos(o.rot * Math.PI / 180), sinR = Math.sin(o.rot * Math.PI / 180);
+  const r3 = v => Math.round(v * 1000) / 1000;
+  // "First line starts at the origin": the G-code is shifted so its first line starts at 0,0,
+  // and the moves before that line (lift, travel) stay above that point.
+  const start = o.firstLine ? gcFirstLineStart(text, o) : null;
+  const sx = start ? start.x : 0, sy = start ? start.y : 0;
+  let reached = !start;
+  const toRobot = p => {
+    const x = (p.x - sx) * o.scale, y = (p.y - sy) * o.scale;
+    return { x: r3(o.ox + x * cosR - y * sinR), y: r3(o.oy + x * sinR + y * cosR), z: r3(o.oz + p.z) };
+  };
+
+  let unitCm = o.unitCm, absolute = true, motion = 0, feed = null;
+  let pos = { x: 0, y: 0, z: 0 };   // G-code frame, cm, unscaled
+  let lastRobot = null;
+
+  const addMove = (target, rapid) => {
+    if (!reached) {
+      if (!rapid && (target.x !== pos.x || target.y !== pos.y)) reached = true;   // the first line
+      else target = { x: sx, y: sy, z: target.z };
+    }
+    const r = toRobot(target);
+    if (lastRobot && r.x === lastRobot.x && r.y === lastRobot.y && r.z === lastRobot.z) return;
+    const step = { type: 'position', x: r.x, y: r.y, z: r.z };
+    if (!rapid && o.useF && feed) step.speed = r3(feed);
+    stepPts[steps.length] = r;
+    steps.push(step);
+    if (lastRobot) segs.push({ a: lastRobot, b: r, rapid });
+    lastRobot = r;
+  };
+
+  const lines = text.split(/\r?\n/);
+  for (let ln = 0; ln < lines.length; ln++) {
+    const line = lines[ln].replace(/\(.*?\)/g, '').replace(/;.*$/, '').trim().toUpperCase();
+    if (!line || line.startsWith('%')) continue;
+
+    const words = {}; const gs = []; const ms = [];
+    for (const m of line.matchAll(/([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))/g)) {
+      const L = m[1], v = parseFloat(m[2]);
+      if (L === 'G') gs.push(v); else if (L === 'M') ms.push(v); else words[L] = v;
+    }
+
+    let dwell = false, stop = false;
+    for (const g of gs) {
+      if (g === 20) unitCm = 2.54;
+      else if (g === 21) unitCm = 0.1;
+      else if (g === 90) absolute = true;
+      else if (g === 91) absolute = false;
+      else if (g >= 0 && g <= 3 && Number.isInteger(g)) motion = g;
+      else if (g === 4) dwell = true;
+      else if (g === 17 || g === 94 || g === 54 || g === 40 || g === 49 || g === 80) { /* harmless */ }
+      else if (g === 18 || g === 19) warnings.add('G18/G19 (arcs outside XY plane) not supported — arcs treated as XY');
+      else warnings.add('G' + g + ' ignored (line ' + (ln + 1) + ')');
+    }
+    if ('F' in words) feed = words.F * unitCm / 60;   // units/min → cm/s
+
+    for (const m of ms) {
+      if (m === 2 || m === 30) stop = true;
+      else warnings.add('M' + m + ' ignored');
+    }
+
+    if (dwell) {
+      const ms_ = 'P' in words ? (o.pInMs ? words.P : words.P * 1000) : ('S' in words ? words.S * 1000 : 0);
+      if (ms_ > 0) steps.push({ type: 'delay', time: ms_, unit: 'ms', ms: ms_ });
+      if (stop) break;
+      continue;
+    }
+
+    const hasXYZ = 'X' in words || 'Y' in words || 'Z' in words;
+    if (hasXYZ || (motion >= 2 && ('I' in words || 'J' in words))) {
+      const ax = k => k in words ? (absolute ? words[k] * unitCm : pos[k.toLowerCase()] + words[k] * unitCm) : pos[k.toLowerCase()];
+      const t = { x: ax('X'), y: ax('Y'), z: ax('Z') };
+
+      if (motion === 0 || motion === 1) {
+        addMove(t, motion === 0);
+      } else {
+        // Arc center (cm, G-code frame)
+        let cx, cy;
+        if ('R' in words) {
+          let r = words.R * unitCm;
+          const dx = t.x - pos.x, dy = t.y - pos.y;
+          let h = 4 * r * r - dx * dx - dy * dy;
+          if (h < 0) { warnings.add('Arc radius too small on line ' + (ln + 1) + ' — drawn as a line'); addMove(t, false); pos = t; continue; }
+          h = -Math.sqrt(h) / Math.hypot(dx, dy);
+          if (motion === 3) h = -h;
+          if (r < 0) h = -h;
+          cx = pos.x + 0.5 * (dx - dy * h);
+          cy = pos.y + 0.5 * (dy + dx * h);
+        } else {
+          cx = pos.x + (words.I || 0) * unitCm;
+          cy = pos.y + (words.J || 0) * unitCm;
+        }
+        const rad = Math.hypot(pos.x - cx, pos.y - cy);
+        const a0 = Math.atan2(pos.y - cy, pos.x - cx);
+        const a1 = Math.atan2(t.y - cy, t.x - cx);
+        let sw = a1 - a0;
+        if (motion === 2) { if (sw >= -1e-9) sw -= 2 * Math.PI; }   // G2 = clockwise
+        else              { if (sw <=  1e-9) sw += 2 * Math.PI; }   // G3 = counter-clockwise
+        const n = Math.max(1, Math.ceil(Math.abs(sw) * rad / (o.arcSegCm / o.scale)));
+        for (let k = 1; k <= n; k++) {
+          const a = a0 + sw * k / n;
+          addMove(k === n ? t : { x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a), z: pos.z + (t.z - pos.z) * k / n }, false);
+        }
+      }
+      pos = t;
+    }
+    if (stop) break;
+  }
+  return { steps, segs, stepPts, warnings: [...warnings] };
+}
+
+let gcPreviewTurn = 180;   // preview turned this much more than the arm draws (from settings.json)
+
+function gcPreviewNote() {
+  const el = document.getElementById('gc-prev-note');
+  if (!el) return;
+  const arm = +document.getElementById('gc-rot').value;
+  el.textContent = gcPreviewTurn % 360 ? 'drawing shown at ' + (((arm + gcPreviewTurn) % 360) + 360) % 360 + '°, the arm draws at ' + arm + '°, turned about the green start dot' : '';
+}
+
+function gcDraw(res, badStep) {
+  const cv = document.getElementById('gc-canvas');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const raw = Object.values(res.stepPts);
+  if (!raw.length) return;
+
+  // The preview may be shown turned (settings.json image_to_gcode.preview_rotate_deg) while the
+  // arm draws at the Rotate XY box: turned about the drawing's middle, so it stays in place.
+  const cx0 = raw[0].x, cy0 = raw[0].y;      // turned about the start point: it stays where the arm starts
+  const ta = gcPreviewTurn * Math.PI / 180, tc = Math.cos(ta), ts = Math.sin(ta);
+  const V = p => ({ x: cx0 + (p.x - cx0) * tc - (p.y - cy0) * ts, y: cy0 + (p.x - cx0) * ts + (p.y - cy0) * tc });
+  const pts = raw.map(V);
+
+  // Screen: up = +X, left = +Y
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  pts.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
+  const pad = 16, spanX = Math.max(maxX - minX, 1e-3), spanY = Math.max(maxY - minY, 1e-3);
+  const k = Math.min((W - 2 * pad) / spanY, (H - 2 * pad) / spanX);
+  const cxS = W / 2, cyS = H / 2, midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+  const S = p => { const q = V(p); return [cxS - (q.y - midY) * k, cyS - (q.x - midX) * k]; };
+
+  // Pending = yellow, done = red (rapids dashed). gcProg marks how far the
+  // robot has got: segments before gcProg.seg are done, gcProg.seg is part done.
+  const line = (a, b, rapid, done) => {
+    ctx.beginPath();
+    ctx.setLineDash(rapid ? [4, 4] : []);
+    ctx.lineWidth = rapid ? 1 : 2;
+    ctx.strokeStyle = rapid ? (done ? '#ef9a9a' : '#666') : (done ? '#ed1c24' : '#f9a825');
+    ctx.moveTo(...S(a)); ctx.lineTo(...S(b)); ctx.stroke();
+  };
+  const lerp = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f });
+  const pSeg = gcProg ? gcProg.seg : -1;
+  res.segs.forEach((s, i) => {
+    if (i < pSeg) line(s.a, s.b, s.rapid, true);
+    else if (i === pSeg) { const m = lerp(s.a, s.b, gcProg.frac); line(s.a, m, s.rapid, true); line(m, s.b, s.rapid, false); }
+    else line(s.a, s.b, s.rapid, false);
+  });
+  ctx.setLineDash([]);
+  const dot = (p, c, r) => { ctx.beginPath(); ctx.fillStyle = c; ctx.arc(...S(p), r || 4, 0, 2 * Math.PI); ctx.fill(); };
+  dot(raw[0], '#22c55e');
+  if (gcProg && gcProg.tool) { dot(gcProg.tool, '#fff', 6); dot(gcProg.tool, '#38bdf8', 4); }
+  if (badStep !== null && res.stepPts[badStep]) dot(res.stepPts[badStep], '#c084fc', 5);
+}
+
+// ── Live progress while running ──
+let gcProg = null;        // {seg, frac, tool} — see gcDraw
+let gcProgTimer = null;
+
+// Moves the progress marker forward to the segment nearest the robot's
+// commanded tip. Only searches ahead, so retraced strokes don't jump back.
+function gcTrack(xyz) {
+  if (!gcLast || !xyz) return;
+  const segs = gcLast.segs, p = { x: xyz[0], y: xyz[1], z: xyz[2] };
+  if (!gcProg) gcProg = { seg: 0, frac: 0, tool: null };
+  gcProg.tool = p;
+  let best = null;
+  for (let i = gcProg.seg; i < Math.min(segs.length, gcProg.seg + 80); i++) {
+    const a = segs[i].a, b = segs[i].b;
+    const ab = [b.x - a.x, b.y - a.y, b.z - a.z], L2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+    let f = L2 ? ((p.x - a.x) * ab[0] + (p.y - a.y) * ab[1] + (p.z - a.z) * ab[2]) / L2 : 1;
+    f = Math.max(0, Math.min(1, f));
+    const d = Math.hypot(a.x + ab[0] * f - p.x, a.y + ab[1] * f - p.y, a.z + ab[2] * f - p.z);
+    if (!best || d < best.d - 1e-6) best = { i, f, d };
+  }
+  if (best && best.d < 0.5 && (best.i > gcProg.seg || best.f >= gcProg.frac)) { gcProg.seg = best.i; gcProg.frac = best.f; }
+}
+
+function gcStartProgress() {
+  gcProg = { seg: 0, frac: 0, tool: null };
+  gcDraw(gcLast, null);
+  gcProgTimer = setInterval(async () => {
+    try {
+      const r = await (await fetch(API + '/progress')).json();
+      gcTrack(r.xyz);
+      gcDraw(gcLast, null);
+    } catch (e) { /* server busy or gone — try again next tick */ }
+  }, 100);
+}
+
+function gcStopProgress(finished) {
+  clearInterval(gcProgTimer); gcProgTimer = null;
+  if (finished && gcLast) gcProg = { seg: gcLast.segs.length, frac: 0, tool: gcProg && gcProg.tool };
+  gcDraw(gcLast, null);
+}
+
+function gcSummary(res) {
+  const pts = Object.values(res.stepPts);
+  const nDelay = res.steps.filter(s => s.type === 'delay').length;
+  let len = 0; res.segs.forEach(s => len += Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y, s.b.z - s.a.z));
+  const rng = k => pts.length ? Math.min(...pts.map(p => p[k])).toFixed(1) + ' .. ' + Math.max(...pts.map(p => p[k])).toFixed(1) : '-';
+  let txt = res.steps.length + ' steps: ' + pts.length + ' moves, ' + nDelay + ' dwells\n'
+          + 'X ' + rng('x') + '   Y ' + rng('y') + '   Z ' + rng('z') + ' cm\n'
+          + 'Path length ' + len.toFixed(1) + ' cm';
+  if (res.warnings.length) txt += '\n\nWarnings:\n- ' + res.warnings.slice(0, 12).join('\n- ') + (res.warnings.length > 12 ? '\n- ...' : '');
+  document.getElementById('gc-summary').textContent = txt;
+}
+
+function gcStatus(msg, color) {
+  const el = document.getElementById('gc-status');
+  el.style.color = color || 'var(--text-main)';
+  el.textContent = msg;
+}
+
+function gcConvert() {
+  const res = gcParse(document.getElementById('gc-text').value, gcOptions());
+  gcLast = res; gcBadStep = null; gcProg = null;
+  gcSummary(res);
+  gcDraw(res, null);
+  return res;
+}
+
+async function gcPreview() {
+  const res = gcConvert();
+  if (!res.steps.length) { gcStatus('No moves found in the G-code.', 'var(--err)'); return null; }
+  gcStatus('Checking path...', 'var(--text-secondary)');
+  const r = await api('check_path', { steps: res.steps });
+  if (r.ok) { gcStatus('✓ Whole path is reachable (' + res.steps.length + ' steps).', 'var(--ok)'); return res; }
+  if (r.step === undefined) { gcStatus('Could not reach the server to check the path.', 'var(--err)'); return null; }
+  gcBadStep = r.step;
+  gcDraw(res, r.step);
+  gcStatus('✗ Step ' + (r.step + 1) + ' is unreachable: ' + r.reason + '\nMove the placement (origin / scale / rotation) and check again.', 'var(--err)');
+  return null;
+}
+
+async function gcRun() {
+  const btn = document.getElementById('gc-run-btn');
+  if (btn.disabled) return;
+  const res = gcConvert();
+  if (!res.steps.length) { gcStatus('No moves found in the G-code.', 'var(--err)'); return; }
+  btn.disabled = true;
+  gcStatus('Running ' + res.steps.length + ' steps... (STOP in the sidebar aborts)', 'var(--text-secondary)');
+  gcStartProgress();
+  let ok = false;
+  try {
+    const r = await api('run_sequence', { steps: res.steps });
+    ok = !!r.ok;
+    const tail = (r.log || []).slice(-3).join('\n');
+    gcStatus((r.ok ? '✓ G-code finished.' : '✗ G-code stopped.') + (tail ? '\n' + tail : ''), r.ok ? 'var(--ok)' : 'var(--err)');
+  } finally {
+    gcStopProgress(ok);
+    btn.disabled = false;
+  }
+}
+
+// Boxing: the pen goes round the rectangle around the drawn (pen-down) moves,
+// boxing height above the origin's Z, to check the paper fits.
+async function gcBoxing() {
+  const btn = document.getElementById('gc-box-btn');
+  if (btn.disabled) return;
+  const res = gcConvert();
+  const pts = Object.values(res.stepPts);
+  if (!pts.length) { gcStatus('No moves found in the G-code.', 'var(--err)'); return; }
+  const low = Math.min(...pts.map(p => p.z)) + 0.05;   // pen-down = at the lowest Z
+  let drawn = res.segs.filter(s => !s.rapid && s.a.z <= low && s.b.z <= low).flatMap(s => [s.a, s.b]);
+  if (!drawn.length) drawn = pts;
+  const x0 = Math.min(...drawn.map(p => p.x)), x1 = Math.max(...drawn.map(p => p.x));
+  const y0 = Math.min(...drawn.map(p => p.y)), y1 = Math.max(...drawn.map(p => p.y));
+  btn.disabled = true;
+  try {
+    let b = { height_cm: 2, speed_cm_s: 3 };
+    try { b = await (await fetch(API + '/boxing')).json(); } catch (e) { /* older app: defaults */ }
+    const z = Math.round((gcOptions().oz + b.height_cm) * 1000) / 1000, v = b.speed_cm_s;
+    const steps = [];
+    const st = await api('status', {});
+    if (st.xyz && st.xyz[2] < z - 0.01) steps.push({ type: 'position', x: st.xyz[0], y: st.xyz[1], z: z });   // straight up first
+    [[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]].forEach(([x, y], k) =>
+      steps.push(Object.assign({ type: 'position', x: x, y: y, z: z }, k ? { speed: v } : {})));
+    gcStatus('Boxing ' + ((x1 - x0) * 10).toFixed(0) + ' × ' + ((y1 - y0) * 10).toFixed(0) + ' mm, '
+             + b.height_cm + ' cm above the origin... (STOP in the sidebar aborts)', 'var(--text-secondary)');
+    const r = await api('run_sequence', { steps: steps });
+    const tail = (r.log || []).slice(-2).join('\n');
+    gcStatus((r.ok ? '✓ Boxing done: X ' + x0.toFixed(1) + ' .. ' + x1.toFixed(1) + '   Y ' + y0.toFixed(1) + ' .. ' + y1.toFixed(1) + ' cm'
+                   : '✗ Boxing stopped.') + (tail ? '\n' + tail : ''), r.ok ? 'var(--ok)' : 'var(--err)');
+  } finally { btn.disabled = false; }
+}
+
+// ── Placement jogging: moves the arm to the G-code origin ──
+let gcJogBusy = false;
+
+async function gcMoveToOrigin() {
+  return await api('move_cartesian', { x:+document.getElementById('gc-ox').value, y:+document.getElementById('gc-oy').value, z:+document.getElementById('gc-oz').value });
+}
+
+function gcSetJogBusy(busy) {
+  gcJogBusy = busy;
+  setJogButtons('gc-jog-grid', busy);
+  document.getElementById('gc-goto-origin').disabled = busy;
+}
+
+function gcAfterOriginChange() {
+  if (document.getElementById('gc-text').value.trim()) gcConvert();   // refresh preview numbers
+}
+
+async function gcJog(dir) {
+  if (gcJogBusy) return;
+  gcSetJogBusy(true);
+  const step = parseFloat(document.getElementById('gc-jog-cm').value) || 1;
+  const axisMap = {'x+':'gc-ox','x-':'gc-ox','y+':'gc-oy','y-':'gc-oy','z+':'gc-oz','z-':'gc-oz'};
+  const el = document.getElementById(axisMap[dir]);
+  const oldVal = parseFloat(el.value) || 0;
+  el.value = parseFloat((oldVal + (dir.endsWith('+') ? step : -step)).toFixed(2));
+  try {
+    const r = await gcMoveToOrigin();
+    if (!r || !r.ok) {
+      el.value = oldVal.toFixed(2);
+      flashStatus('gc-jog-status', 'Out of reach / move failed', 'var(--err)');
+    }
+    gcAfterOriginChange();
+  } finally { gcSetJogBusy(false); }
+}
+
+function gcSetOrigin(xyz) {
+  ['gc-ox', 'gc-oy', 'gc-oz'].forEach((id, k) => document.getElementById(id).value = (+xyz[k]).toFixed(2));
+  gcAfterOriginChange();
+  flashStatus('gc-jog-status', `Origin = arm position (${xyz.map(v => (+v).toFixed(2)).join(', ')})`, 'var(--ok)');
+}
+
+async function gcUseArmPosition() {
+  let r;
+  try { r = await (await fetch(API + '/status')).json(); } catch (e) { r = null; }
+  if (!r || !r.connected) { flashStatus('gc-jog-status', 'Board not connected', 'var(--err)'); return; }
+  if (!r.motors_on && !r.arm_live) { flashStatus('gc-jog-status', 'The motors did not report where the arm is — try again', 'var(--err)'); return; }
+  gcSetOrigin(r.xyz);
+}
+
+async function gcGotoOrigin() {
+  if (gcJogBusy) return;
+  gcSetJogBusy(true);
+  try {
+    const r = await gcMoveToOrigin();
+    flashStatus('gc-jog-status', (r && r.ok) ? 'At origin' : 'Move failed', (r && r.ok) ? 'var(--ok)' : 'var(--err)');
+  } finally { gcSetJogBusy(false); }
+}
+
+async function gcToSequence() {
+  const res = gcConvert();
+  if (!res.steps.length) { gcStatus('No moves found in the G-code.', 'var(--err)'); return; }
+  if (sequence.length && !(await appConfirm('Replace the current sequence (' + sequence.length + ' steps) with ' + res.steps.length + ' G-code steps?', { title: 'Replace sequence', okText: 'Replace' }))) return;
+  sequence = res.steps.map(s => ({ ...s }));
+  renderSequence();
+  show('seq');
+}
+
+function log(msg) {
+  console.log(msg);
+  const el = document.getElementById('last-msg');
+  if (el) { el.textContent = msg; el.style.color = /⛔|❌|⚠️|^X /.test(msg) ? 'var(--err)' : 'var(--text-secondary)'; }
+}
+
+function flashStatus(id, msg, color) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.color = color || 'var(--ok)';
+  el.textContent = msg;
+  setTimeout(() => el.textContent = '', 2500);
+}
+
+// Motor settings: password → a key from the server, sent with every change; the server
+// refuses changes without it. The key is forgotten when the page is left.
+let unlockKey = null;
+const PROTECTED = ['motor_ramps', 'motor_gains', 'gain_step', 'drawing_settings', 'zero'];
+
+function openMotorSettings() {
+  document.getElementById('pw-msg').textContent = '';
+  document.getElementById('pw-input').value = '';
+  document.getElementById('pw-box').style.display = 'flex';
+  document.getElementById('pw-input').focus();
+}
+function closePassword() { document.getElementById('pw-box').style.display = 'none'; }
+async function submitPassword() {
+  const r = await api('unlock', { password: document.getElementById('pw-input').value });
+  if (r.ok) { unlockKey = r.key; closePassword(); show('motors'); loadRamps(); loadGains(); loadCorrections(); }
+  else { document.getElementById('pw-msg').textContent = (r.log || ['Wrong password'])[0]; document.getElementById('pw-input').select(); }
+}
+
+async function api(endpoint, data) {
+  try {
+    if (unlockKey && PROTECTED.includes(endpoint)) data = Object.assign({ key: unlockKey }, data);
+    const res = await fetch(API+'/'+endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+    const json = await res.json();
+    if (res.status === 403) show('home');     // locked (e.g. the app was restarted): ask again
+    if (MOVES.includes(endpoint)) pollStatus();   // the position boxes follow at once
+    if (json.log) json.log.forEach(l => log(l));
+    return json;
+  } catch(e) { log('X '+e.message); return {ok:false}; }
+}
+
+// Board and motor status, every second. The board is connected by the server itself;
+// when it (re)connects, the motor settings are read again.
+// The position boxes of every page (Inverse Kinematics, Sequence jogging, Forward Kinematics)
+// follow the robot: whenever it has moved (any page, HOME, G-code) they are rewritten. A box
+// being typed in is left alone, and so are typed values while the robot stays where it is.
+let wasConnected = false, speedLoaded = false, lastPos = null;
+const POS_BOXES = [['x', 'sq-x'], ['y', 'sq-y'], ['z', 'sq-z']], JOINT_BOXES = ['t1', 't2', 't3'];
+const MOVES = ['move_cartesian', 'move_angles', 'home', 'hold_here', 'run_sequence', 'calibrate', 'stop', 'paper_level'];
+
+function syncPosition(xyz, joints) {
+  const key = JSON.stringify([xyz, joints]);
+  if (key === lastPos) return;
+  lastPos = key;
+  const put = (id, v) => { const el = document.getElementById(id); if (el !== document.activeElement) el.value = v.toFixed(2); };
+  POS_BOXES.forEach((ids, k) => ids.forEach(id => put(id, xyz[k])));
+  if (joints) JOINT_BOXES.forEach((id, k) => put(id, joints[k]));
+}
+
+async function pollStatus() {
+  const b = document.getElementById('board-status'), m = document.getElementById('motor-status');
+  try {
+    const r = await (await fetch(API + '/status')).json();
+    (r.log || []).forEach(l => log(l));
+    b.textContent = r.board; b.style.color = r.connected ? 'var(--ok)' : 'var(--err)';
+    m.textContent = !r.connected ? '' : r.motors_on ? 'Motors ON' : 'Motors off — press HOME';
+    m.style.color = r.motors_on ? 'var(--ok)' : 'var(--warn)';
+    if (!speedLoaded) { document.getElementById('speed').value = r.joint_speed; speedLoaded = true; }
+    syncPosition(r.xyz, r.joints);
+    if (r.connected && !wasConnected) { loadRamps(); loadGains(); }
+    wasConnected = r.connected;
+  } catch (e) {
+    b.textContent = 'App server not running — start the Robot Arm app'; b.style.color = 'var(--err)';
+    m.textContent = ''; wasConnected = false;
+  }
+}
+
+async function quitApp() {
+  if (!(await appConfirm('Quit switches the motors off (the arm goes limp — support it) and closes the app. Continue?', { title: 'Quit the app', okText: 'Quit' }))) return;
+  await api('quit', {});
+}
+
+async function loadCorrections() {
+  const r = await api('drawing_settings', {});
+  if (!r.ok) return;
+  document.getElementById('play-mm').value = r.play_mm;
+  document.getElementById('side-mm').value = r.side_mm;
+  document.getElementById('lag-s').value = r.lag_s;
+  document.getElementById('corr-status').textContent = `now: play ${r.play_mm} / sideways ${r.side_mm} mm, lag ${r.lag_s} s`;
+}
+
+async function applyCorrections() {
+  const st = document.getElementById('corr-status');
+  const r = await api('drawing_settings', { play_mm:+document.getElementById('play-mm').value,
+    side_mm:+document.getElementById('side-mm').value, lag_s:+document.getElementById('lag-s').value });
+  st.style.color = r.ok ? 'var(--ok)' : 'var(--err)';
+  st.textContent = r.ok ? `now: play ${r.play_mm} / sideways ${r.side_mm} mm, lag ${r.lag_s} s` : ((r.log || []).slice(-1)[0] || 'Failed');
+}
+
+async function loadRamps() {
+  const r = await api('motor_ramps_read', {});
+  if (!r.ok) return;
+  document.getElementById('pos-acc').value = +r.acc.toFixed(3);
+  document.getElementById('pos-dec').value = +r.dec.toFixed(3);
+  document.getElementById('ramps-status').textContent = `motors: ACC ${+r.acc.toFixed(3)} / DEC ${+r.dec.toFixed(3)}`;
+}
+
+async function applyRamps() {
+  const st = document.getElementById('ramps-status');
+  if (!(await appConfirm('Applying the ramps switches the motors off for a moment — support the arm. Continue?', { title: 'Apply ramps', okText: 'Apply' }))) return;
+  st.style.color = 'var(--text-secondary)'; st.textContent = 'Writing… hold the arm';
+  const r = await api('motor_ramps', { acc:+document.getElementById('pos-acc').value, dec:+document.getElementById('pos-dec').value });
+  st.style.color = r.ok ? 'var(--ok)' : 'var(--err)';
+  st.textContent = r.ok ? `motors: ACC ${r.acc} / DEC ${r.dec}` : ((r.log || []).slice(-1)[0] || 'Failed');
+}
+
+let gainsNow = null;
+const GAIN_KEYS = ['kp_apr', 'ki_apr', 'kp_asr', 'ki_asr'];
+async function loadGains() {
+  const r = await api('motor_gains_read', {});
+  if (!r.ok) return;
+  gainsNow = r;
+  showGains();
+}
+
+function showGains() {
+  if (!gainsNow) return;
+  const j = +document.getElementById('gain-joint').value - 1, g = gainsNow.gains[j], o = gainsNow.original && gainsNow.original[j];
+  GAIN_KEYS.forEach(k => document.getElementById('g-' + k).value = +g[k].toPrecision(6));
+  const t = gg => `pos. KP ${+gg.kp_apr.toPrecision(4)} / KI ${+gg.ki_apr.toPrecision(4)}, speed KP ${+gg.kp_asr.toPrecision(4)} / KI ${+gg.ki_asr.toPrecision(4)}`;
+  const st = document.getElementById('gains-status');
+  st.style.color = 'var(--text-secondary)';
+  st.textContent = `J${j+1} now: ${t(g)}` + (o ? ` — original: ${t(o)}` : '');
+}
+
+async function applyGains(restore) {
+  const joint = +document.getElementById('gain-joint').value, st = document.getElementById('gains-status');
+  if (!(await appConfirm(`${restore ? 'Restoring' : 'Applying'} J${joint}'s gains switches the motors off for a moment — support the arm. Continue?`, { title: (restore ? 'Restore' : 'Apply') + ' gains', okText: restore ? 'Restore' : 'Apply' }))) return;
+  const body = { joint, restore };
+  if (!restore) GAIN_KEYS.forEach(k => body[k] = +document.getElementById('g-' + k).value);
+  st.style.color = 'var(--text-secondary)'; st.textContent = 'Writing… hold the arm';
+  const r = await api('motor_gains', body);
+  await loadGains();
+  if (!r.ok) { st.style.color = 'var(--err)'; st.textContent = (r.log || []).slice(-1)[0] || 'Failed'; }
+  else { st.style.color = 'var(--ok)'; st.textContent = 'Gains written — now run the step test'; }
+}
+
+// Zero position: the joint angles as the motors read them, live while Motor settings is open
+function showZeroAngles(a) {
+  document.getElementById('zero-angles').textContent = a
+    ? a.map((v, j) => 'J' + (j + 1) + ' ' + (v === null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '°')).join('  ')
+    : 'board not connected';
+}
+setInterval(async () => {
+  if (!unlockKey || !document.getElementById('motors').classList.contains('active')) return;
+  try {
+    const r = await (await fetch(API + '/zero', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                  body: JSON.stringify({ key: unlockKey }) })).json();
+    showZeroAngles(r.ok ? r.angles : null);
+  } catch (e) { /* server busy or gone — try again next tick */ }
+}, 500);
+
+async function saveZero() {
+  const joints = document.getElementById('zero-joints').value.split(',').map(Number);
+  const names = joints.map(j => 'J' + j).join(', ');
+  const st = document.getElementById('zero-status');
+  if (!(await appConfirm('The motors must be off (press STOP first and support the arm). Hold the arm in the 0° pose: '
+      + 'base pointing straight ahead, upper arm straight up, forearm level. ' + names
+      + ' will save where they are now as 0°. Save?', { title: 'Save zero', okText: 'Save zero' }))) return;
+  st.style.color = 'var(--text-secondary)'; st.textContent = 'Saving…';
+  const r = await api('zero', { save: true, joints });
+  const bad = (r.log || []).some(l => /⚠️|❌/.test(l));
+  st.style.color = r.ok && !bad ? 'var(--ok)' : 'var(--err)';
+  st.textContent = r.ok && !bad ? 'Zero saved — now press HOME' : ((r.log || []).filter(l => /⚠️|❌/.test(l))[0] || 'Failed');
+  if (r.angles) showZeroAngles(r.angles);
+}
+
+async function gainStep() {
+  const joint = +document.getElementById('gain-joint').value, size = +document.getElementById('step-deg').value;
+  const st = document.getElementById('gains-status');
+  if (!(await appConfirm(`J${joint} will move ${size}° and back (about 3 s). Is the pen off the paper and nothing in the way?`, { title: 'Step test', okText: 'Run' }))) return;
+  st.style.color = 'var(--text-secondary)'; st.textContent = 'Step test running…';
+  const r = await api('gain_step', { joint, size });
+  st.style.color = r.ok ? 'var(--ok)' : 'var(--err)';
+  st.textContent = r.ok ? r.summary.join(' | ') : ((r.log || []).slice(-1)[0] || 'Failed');
+}
+
+
+async function moveCartesian() {
+  return await api('move_cartesian', { x:+document.getElementById('x').value, y:+document.getElementById('y').value, z:+document.getElementById('z').value });
+}
+
+// ── IK tab: Move to Position ──────────────────────────────────────────────
+async function ikMoveToPosition() {
+  const btn = document.getElementById('ik-move-btn');
+  const st  = document.getElementById('ik-move-status');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  st.style.color = 'var(--text-secondary)'; st.textContent = 'Moving...';
+  try {
+    const r = await moveCartesian();
+    if (r && r.ok) { st.style.color = 'var(--ok)'; st.textContent = 'Reached position'; }
+    else           { st.style.color = 'var(--err)'; st.textContent = 'Move failed'; }
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => st.textContent = '', 2500);
+  }
+}
+
+// ── Sequence tab: Move to Position ───────────────────────────────────────
+async function sqMoveToPosition() {
+  const btn = document.getElementById('sq-move-btn');
+  const st  = document.getElementById('sq-move-status');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  st.style.color = 'var(--text-secondary)'; st.textContent = 'Moving...';
+  try {
+    const r = await sqMoveCartesian();
+    if (r && r.ok) { st.style.color = 'var(--ok)'; st.textContent = 'Reached position'; }
+    else           { st.style.color = 'var(--err)'; st.textContent = 'Move failed'; }
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => st.textContent = '', 2500);
+  }
+}
+
+const JOG_INITIAL_DELAY = 400;
+const JOG_REPEAT_MS = 150;
+let ikJogTimer = null, ikJogBusy = false, ikJogActiveDir = null;
+
+function setJogButtons(gridId, disabled) {
+  document.querySelectorAll('#'+gridId+' button').forEach(b => b.disabled = disabled);
+}
+
+async function ikJogStep(dir) {
+  if (ikJogBusy) return;
+  ikJogBusy = true;
+  const step = parseFloat(document.getElementById('cart-cm').value) || 1;
+  const axisMap = {'x+':'x','x-':'x','y+':'y','y-':'y','z+':'z','z-':'z'};
+  const el = document.getElementById(axisMap[dir]);
+  const oldVal = parseFloat(el.value) || 0;
+  const newVal = parseFloat((oldVal + (dir.endsWith('+') ? step : -step)).toFixed(2));
+  el.value = newVal;
+  try {
+    const r = await moveCartesian();
+    if (!r || !r.ok) { el.value = oldVal.toFixed(2); log('Position reverted'); }
+  } finally { ikJogBusy = false; }
+}
+
+function ikJogStart(dir) {
+  if (ikJogActiveDir) ikJogStop();
+  ikJogActiveDir = dir;
+  ikJogStep(dir);
+  ikJogTimer = setTimeout(() => {
+    ikJogTimer = setInterval(() => { if (ikJogActiveDir===dir) ikJogStep(dir); }, JOG_REPEAT_MS);
+  }, JOG_INITIAL_DELAY);
+}
+
+function ikJogStop() {
+  ikJogActiveDir = null;
+  if (ikJogTimer !== null) { clearTimeout(ikJogTimer); clearInterval(ikJogTimer); ikJogTimer = null; }
+}
+
+(function attachIkJogListeners() {
+  const map = {'ik-xp':'x+','ik-xm':'x-','ik-yp':'y+','ik-ym':'y-','ik-zp':'z+','ik-zm':'z-'};
+  Object.entries(map).forEach(([id,dir]) => {
+    const btn = document.getElementById(id); if (!btn) return;
+    btn.addEventListener('mousedown', e => { e.preventDefault(); ikJogStart(dir); });
+    btn.addEventListener('mouseup', () => ikJogStop());
+    btn.addEventListener('mouseleave', () => ikJogStop());
+    btn.addEventListener('touchstart', e => { e.preventDefault(); ikJogStart(dir); }, {passive:false});
+    btn.addEventListener('touchend', () => ikJogStop());
+    btn.addEventListener('touchcancel', () => ikJogStop());
+  });
+  document.addEventListener('mouseup', () => { if (ikJogActiveDir) ikJogStop(); });
+})();
+
+async function calibrate() {
+  const r = await api('calibrate', {});
+  if (r.ok) ['x','y','z'].forEach(id => document.getElementById(id).value = '0.00');
+}
+
+async function moveJoint() {
+  await api('move_angles', { theta1:+document.getElementById('t1').value, theta2:+document.getElementById('t2').value, theta3:+document.getElementById('t3').value, speed:+document.getElementById('speed').value });
+}
+
+async function sqMoveCartesian() {
+  return await api('move_cartesian', { x:+document.getElementById('sq-x').value, y:+document.getElementById('sq-y').value, z:+document.getElementById('sq-z').value });
+}
+
+let sqJogBusy = false;
+
+async function sqJog(dir) {
+  if (sqJogBusy) return;
+  sqJogBusy = true;
+  setJogButtons('sq-jog-grid', true);
+  const step = parseFloat(document.getElementById('sq-cart-cm').value) || 1;
+  const axisMap = {'x+':'sq-x','x-':'sq-x','y+':'sq-y','y-':'sq-y','z+':'sq-z','z-':'sq-z'};
+  const el = document.getElementById(axisMap[dir]);
+  const oldVal = parseFloat(el.value) || 0;
+  const newVal = parseFloat((oldVal + (dir.endsWith('+') ? step : -step)).toFixed(2));
+  el.value = newVal;
+  try {
+    const r = await sqMoveCartesian();
+    if (!r || !r.ok) { el.value = oldVal.toFixed(2); log('Position reverted'); }
+  } finally { sqJogBusy = false; setJogButtons('sq-jog-grid', false); }
+}
+
+async function sqCalibrate() {
+  const r = await api('calibrate', {});
+  if (r.ok) ['sq-x','sq-y','sq-z'].forEach(id => document.getElementById(id).value = '0.00');
+}
+
+async function recordPosition() {
+  await pollStatus();   // the boxes follow the arm, also when it was moved by hand with the motors off
+  const x = parseFloat(document.getElementById('sq-x').value)||0;
+  const y = parseFloat(document.getElementById('sq-y').value)||0;
+  const z = parseFloat(document.getElementById('sq-z').value)||0;
+  const up = +(z + approachCm).toFixed(2);
+  recordSteps(approachOn ? [{type:'position', x, y, z: up}, {type:'position', x, y, z}, {type:'position', x, y, z: up}]
+                         : [{type:'position', x, y, z}], 'pos-status');
+}
+/* Adds steps to the sequence; with the Delay button on, a delay step after each one. */
+function recordSteps(steps, statusId) {
+  const first = sequence.length + 1;
+  steps.forEach(s => {
+    sequence.push(s);
+    if (autoDelayOn) sequence.push({type:'delay', time: autoDelayMs, unit:'ms', ms: autoDelayMs});
+  });
+  renderSequence();
+  // show the new steps: the list scrolls to its end and they light up for a moment
+  const list = document.getElementById('seq-list'), rows = list.querySelectorAll('.seq-item');
+  list.scrollTop = list.scrollHeight;
+  for (let k = first - 1; k < rows.length; k++) { rows[k].classList.add('seq-new'); setTimeout(() => rows[k].classList.remove('seq-new'), 1500); }
+  flashStatus(statusId, sequence.length > first ? 'Steps ' + first + '–' + sequence.length + ' recorded' : 'Step ' + first + ' recorded');
+}
+let autoDelayOn = false, autoDelayMs = 500;
+function toggleAutoDelay() { autoDelayOn = !autoDelayOn; autoDelayLabel(); }
+function autoDelayLabel() {
+  const b = document.getElementById('autodelay-btn');
+  b.classList.toggle('active', autoDelayOn);
+  b.textContent = autoDelayOn ? 'Delay on (' + autoDelayMs + ' ms)' : 'Delay';
+}
+let approachOn = false, approachCm = 4;
+function toggleApproach() {
+  approachOn = !approachOn;
+  approachLabel();
+}
+function approachLabel() {
+  const b = document.getElementById('approach-btn');
+  b.classList.toggle('active', approachOn);
+  b.textContent = approachOn ? 'Approach on (+' + approachCm + ' cm)' : 'Approach';
+}
+
+/* ── Inputs / outputs (DO, IF/WHILE, end effector) ── */
+let condMode = 'IF', ioHave = {}, ioPins = { do: [], di: [] };
+function pinName(kind, n) { return ioPins[kind][n - 1] || (kind === 'do' ? 'DO ' : 'DI ') + n; }
+async function ioLoad() {
+  let r;
+  try { r = await (await fetch(API + '/io_info')).json(); } catch (e) { return; }
+  ioHave = r.have || {};
+  ioPins = { do: r.do_pins || [], di: r.di_pins || [] };
+  if (r.approach_cm) { approachCm = r.approach_cm; approachLabel(); }
+  if (r.auto_delay_ms) { autoDelayMs = r.auto_delay_ms; autoDelayLabel(); }
+  const gp = r.gripper_pin;
+  document.getElementById('ee-pin').textContent = r.gripper_name || pinName('do', gp);
+  const fill = (id, n, prefix) => {
+    const el = document.getElementById(id), prev = el.value, kind = prefix === 'DO' ? 'do' : 'di';
+    el.innerHTML = Array.from({ length: n }, (_, i) => i + 1).filter(k => kind !== 'do' || k !== gp)
+      .map(k => `<option value="${k}">${pinName(kind, k)}</option>`).join('');
+    if (prev && +prev <= n) el.value = prev;
+  };
+  fill('direct-do-pin', r.do_count, 'DO'); fill('do-pin', r.do_count, 'DO'); fill('di-pin', r.di_count, 'DI');
+  ioNotes();
+  renderSequence();
+}
+function ioNotes() {
+  const t = document.getElementById('action-type').value;
+  const need = { do: ['do'], cond: ['di'].concat(t === 'do' ? ['do'] : t === 'alarm' ? ['alarm'] : []),
+                 ee: ['do'].concat(document.getElementById('has-j4').value === 'yes' ? ['j4'] : []) };
+  document.querySelectorAll('.io-note').forEach(el => {
+    const miss = need[el.dataset.io].filter(k => !ioHave[k]);
+    el.textContent = miss.length ? 'The board firmware does not have this yet (' + miss.join(', ').toUpperCase()
+      + ' register). You can record these steps and save them; they run once the board supports them.' : '';
+  });
+}
+function setMode(m) {
+  condMode = m;
+  document.getElementById('tab-if').classList.toggle('active', m === 'IF');
+  document.getElementById('tab-while').classList.toggle('active', m === 'WHILE');
+  updateActionPanel();
+}
+function updateActionPanel() {
+  const t = document.getElementById('action-type').value;
+  document.getElementById('action-do-panel').style.display = t === 'do' ? '' : 'none';
+  document.getElementById('action-move-panel').style.display = t === 'move' ? '' : 'none';
+  document.getElementById('action-alarm-panel').style.display = t === 'alarm' ? '' : 'none';
+  const hint = {
+    IF: { do: 'Checks the input once: the output is set if it matches, else the opposite.',
+          move: 'Checks the input once: moves there only if it matches.',
+          alarm: 'Checks the input once: the alarm is set if it matches, else the opposite.' },
+    WHILE: { do: 'While the input matches, the output is set and the sequence waits.',
+             move: 'Moves there, then waits while the input matches.',
+             alarm: 'While the input matches, the alarm is set and the sequence waits.' } };
+  document.getElementById('cond-hint').textContent = hint[condMode][t] + ' STOP ends a wait.';
+  ioNotes();
+}
+function buildPayload() {
+  const t = document.getElementById('action-type').value, v = id => document.getElementById(id).value;
+  const p = { type: 'conditional', mode: condMode, di_pin: +v('di-pin'), di_state: v('di-state'), action: t };
+  if (t === 'do') { p.do_pin = +v('do-pin'); p.do_state = v('do-state'); }
+  else if (t === 'move') { p.x = +v('cond-x'); p.y = +v('cond-y'); p.z = +v('cond-z'); }
+  else p.alarm_state = v('alarm-state');
+  return p;
+}
+async function ioApply(endpoint, data, statusId) {
+  flashStatus(statusId, 'Sending…', 'var(--text-secondary)');
+  const r = await api(endpoint, data);
+  flashStatus(statusId, r && r.ok ? 'Done' : (r && r.error) || 'Failed — see the log', r && r.ok ? 'var(--ok)' : 'var(--err)');
+}
+function ioRecord(step, statusId) { recordSteps([step], statusId); }
+function applyDirectDO() { return ioApply('set_do', { pin: +document.getElementById('direct-do-pin').value, state: document.getElementById('direct-do-state').value }, 'direct-do-status'); }
+function recordDirectDO() { ioRecord({ type: 'do', pin: +document.getElementById('direct-do-pin').value, state: document.getElementById('direct-do-state').value }, 'direct-do-status'); }
+function applyAction() { return ioApply('conditional_action', buildPayload(), 'action-status'); }
+function recordAction() { ioRecord(buildPayload(), 'action-status'); }
+function eePayload() {
+  const j4 = document.getElementById('has-j4').value === 'yes';
+  return { type: document.getElementById('ee-type').value === 'gripper' ? 1 : 2, state: document.getElementById('ee-state').value,
+           j4, angle: j4 ? (+document.getElementById('j4-angle').value || 0) : 0 };
+}
+function applyEE() { return ioApply('gripper', eePayload(), 'ee-status'); }
+function recordEE() { const e = eePayload(); ioRecord({ type: 'gripper', gripper_type: e.type, state: e.state, j4: e.j4, angle: e.angle }, 'ee-status'); }
+function eeLabels() {
+  const suction = document.getElementById('ee-type').value === 'suction', o = document.getElementById('ee-state').options;
+  o[0].textContent = suction ? 'Off (release)' : 'Open';
+  o[1].textContent = suction ? 'On (hold)' : 'Closed';
+}
+function toggleJ4() {
+  document.getElementById('j4-panel').style.display = document.getElementById('has-j4').value === 'yes' ? '' : 'none';
+  ioNotes();
+}
+function copyJogPos() {
+  ['x', 'y', 'z'].forEach(a => document.getElementById('cond-' + a).value = document.getElementById('sq-' + a).value);
+}
+
+function recordDelay() {
+  const time = parseFloat(document.getElementById('delay-time').value)||1000;
+  const unit = document.getElementById('delay-unit').value;
+  const ms = unit==='s' ? time*1000 : time;
+  const keep = autoDelayOn; autoDelayOn = false;      // no second delay after a delay
+  recordSteps([{type:'delay', time, unit, ms}], 'delay-status');
+  autoDelayOn = keep;
+}
+
+
+function describeStep(s) {
+  const hl = v => (v === 'high' ? 'High' : 'Low');
+  if (s.type === 'position') return `Move to (${(+s.x).toFixed(2)}, ${(+s.y).toFixed(2)}, ${(+s.z).toFixed(2)})`;
+  if (s.type === 'delay') return `Delay ${s.time} ${s.unit}`;
+  if (s.type === 'do') return `${pinName('do', +s.pin)} = ${hl(s.state)}`;
+  if (s.type === 'conditional') {
+    const then = s.action === 'do' ? `${pinName('do', +s.do_pin)} = ${hl(s.do_state)}`
+      : s.action === 'move' ? `move to (${(+s.x).toFixed(2)}, ${(+s.y).toFixed(2)}, ${(+s.z).toFixed(2)})`
+      : `alarm ${s.alarm_state === 'high' ? 'on' : 'off'}`;
+    return `${s.mode} ${pinName('di', +s.di_pin)} = ${hl(s.di_state)} → ${then}`;
+  }
+  if (s.type === 'gripper') {
+    const suction = +s.gripper_type === 2, closed = s.state === 'closed';
+    const j4 = (s.j4 !== undefined ? s.j4 : +s.angle !== 0) ? `, J4 ${(+s.angle).toFixed(1)}°` : '';
+    return suction ? `Suction cup ${closed ? 'on' : 'off'}${j4}` : `Gripper ${closed ? 'closed' : 'open'}${j4}`;
+  }
+  return `Not supported: ${s.type}`;
+}
+
+function badgeFor(s) {
+  if (s.type === 'position') return '<span class="badge-pos">POS</span>';
+  if (s.type === 'delay') return '<span class="badge-delay">DELAY</span>';
+  if (s.type === 'do') return '<span class="badge-io">DO</span>';
+  if (s.type === 'conditional') return `<span class="badge-cond">${s.mode === 'WHILE' ? 'WHILE' : 'IF'}</span>`;
+  if (s.type === 'gripper') return `<span class="badge-ee">${+s.gripper_type === 2 ? 'SUCTION' : 'GRIPPER'}</span>`;
+  return '<span class="badge-delay">?</span>';
+}
+
+function renderSequence() {
+  const list  = document.getElementById('seq-list');
+  const empty = document.getElementById('seq-empty');
+  document.getElementById('seq-count').textContent = sequence.length ? '(' + sequence.length + ' steps)' : '';
+  if (sequence.length === 0) { empty.style.display=''; list.style.display='none'; return; }
+  empty.style.display = 'none';
+  list.style.display  = '';
+  list.innerHTML = '';
+
+  sequence.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'seq-item';
+    div.draggable = true;
+    div.dataset.idx = i;
+
+    div.addEventListener('dragstart', e => {
+      dragSrcIndex = i;
+      div.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', i);
+    });
+    div.addEventListener('dragend', () => { div.classList.remove('dragging'); clearDropHighlights(); });
+    div.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (dragSrcIndex === i) return;
+      clearDropHighlights();
+      const mid = div.getBoundingClientRect().top + div.getBoundingClientRect().height / 2;
+      div.classList.add(e.clientY < mid ? 'drag-over-top' : 'drag-over-bottom');
+    });
+    div.addEventListener('dragleave', () => clearDropHighlights());
+    div.addEventListener('drop', e => {
+      e.preventDefault();
+      if (dragSrcIndex === null || dragSrcIndex === i) return;
+      const mid = div.getBoundingClientRect().top + div.getBoundingClientRect().height / 2;
+      const insertAfter = e.clientY >= mid;
+      reorderStep(dragSrcIndex, insertAfter ? i + 1 : i);
+    });
+
+    const handle = document.createElement('span');
+    handle.className = 'drag-handle';
+    handle.textContent = '⠇';
+    handle.title = 'Drag to reorder';
+
+    const num = document.createElement('span');
+    num.className = 'seq-num';
+    num.textContent = (i + 1) + '.';
+
+    const badge = document.createElement('span');
+    badge.innerHTML = badgeFor(s);
+
+    const desc = editableDesc(s, div);
+
+    const del = document.createElement('button');
+    del.className = 'del-btn';
+    del.textContent = '\xD7';
+    del.title = 'Remove';
+    del.addEventListener('click', e => { e.stopPropagation(); removeStep(i); });
+
+    div.appendChild(handle);
+    div.appendChild(num);
+    div.appendChild(badge);
+    div.appendChild(desc);
+    div.appendChild(del);
+    list.appendChild(div);
+  });
+}
+
+/* Recorded steps: the numbers are boxes you can edit (Enter or click away to keep). */
+function editableDesc(s, row) {
+  const desc = document.createElement('span');
+  desc.className = 'seq-desc';
+  desc.title = describeStep(s);
+  const txt = t => desc.appendChild(document.createTextNode(t));
+  const num = (key, dec, after) => {
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.className = 'seq-in'; inp.step = dec === 0 ? '1' : '0.01';
+    inp.value = (+s[key]).toFixed(dec);
+    inp.addEventListener('mousedown', e => { e.stopPropagation(); row.draggable = false; });
+    inp.addEventListener('blur', () => { row.draggable = true; });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+    inp.addEventListener('change', () => {
+      const v = parseFloat(inp.value);
+      if (!isFinite(v) || (key === 'time' && v < 0)) { inp.classList.add('bad'); inp.value = (+s[key]).toFixed(dec); return; }
+      inp.classList.remove('bad');
+      s[key] = v;
+      if (after) after(v);
+      desc.title = describeStep(s);
+    });
+    desc.appendChild(inp);
+  };
+  const xyz = () => { txt('('); num('x', 2); txt(', '); num('y', 2); txt(', '); num('z', 2); txt(')'); };
+  if (s.type === 'position') { txt('Move to '); xyz(); }
+  else if (s.type === 'delay') { txt('Delay '); num('time', s.unit === 's' ? 2 : 0, v => { s.ms = s.unit === 's' ? v * 1000 : v; }); txt(' ' + s.unit); }
+  else if (s.type === 'conditional' && s.action === 'move') {
+    txt(`${s.mode} ${pinName('di', +s.di_pin)} = ${s.di_state === 'high' ? 'High' : 'Low'} → move to `); xyz();
+  }
+  else if (s.type === 'gripper' && (s.j4 !== undefined ? s.j4 : +s.angle !== 0)) {
+    txt(describeStep(s).replace(/, J4 .*$/, '') + ', J4 '); num('angle', 1); txt('°');
+  }
+  else txt(describeStep(s));
+  return desc;
+}
+
+function clearDropHighlights() {
+  document.querySelectorAll('.seq-item').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+}
+
+function reorderStep(from, to) {
+  if (to < 0 || to > sequence.length) return;
+  const item = sequence.splice(from, 1)[0];
+  const adjusted = from < to ? to - 1 : to;
+  sequence.splice(adjusted, 0, item);
+  renderSequence();
+}
+
+
+function removeStep(i) { sequence.splice(i,1); renderSequence(); }
+function clearSequence() { sequence=[]; renderSequence(); }
+let seqLoopStopRequested = false;
+async function runSequence() {
+  const btn = document.querySelector('button[onclick="runSequence()"]');
+  if (btn.disabled) return;
+  const forever = document.getElementById('seq-forever').checked;
+  const loops   = Math.max(1, parseInt(document.getElementById('seq-loops').value) || 1);
+  const stopBtn = document.getElementById('seq-stop-loop');
+  const status  = document.getElementById('seq-loop-status');
+  seqLoopStopRequested = false;
+  btn.disabled = true;
+  stopBtn.disabled = false;
+  let failMsg = '';
+  status.style.color = 'var(--text-secondary)';
+  document.querySelectorAll('.seq-item.seq-bad').forEach(el => el.classList.remove('seq-bad'));
+  try {
+    for (let i = 1; forever || i <= loops; i++) {
+      if (seqLoopStopRequested) { log('Sequence loop stopped after ' + (i-1) + ' loop(s)'); break; }
+      status.textContent = 'Loop ' + i + (forever ? ' (forever)' : ' / ' + loops);
+      const r = await api('run_sequence', {steps:sequence});
+      if (!r.ok) {
+        log('Sequence loop aborted at loop ' + i);
+        // the reason (the server's ⚠️ / ❌ line), shown next to Run; the step it names is marked red
+        const why = (r.log || []).filter(l => /⚠️|❌/.test(l)).pop() || r.error || 'see the log';
+        failMsg = 'Stopped: ' + why.replace(/^[\s⚠️❌]+/u, '');
+        const m = why.match(/Step (\d+)/);
+        const row = m && document.querySelectorAll('#seq-list .seq-item')[+m[1] - 1];
+        if (row) { row.classList.add('seq-bad'); row.scrollIntoView({ block: 'nearest' }); }
+        break;
+      }
+    }
+  } finally {
+    btn.disabled = false;
+    stopBtn.disabled = true;
+    status.textContent = failMsg;
+    status.style.color = failMsg ? 'var(--err)' : 'var(--text-secondary)';
+  }
+}
+function stopSequenceLoop() {
+  seqLoopStopRequested = true;
+  document.getElementById('seq-loop-status').textContent = 'Stopping after current loop...';
+}
+
+/* ── Save / Load ── */
+async function saveSequence() {
+  const nameEl = document.getElementById('save-name');
+  const name = nameEl.value.trim();
+  if (!name) { flashSaveStatus('Enter a name first','var(--err)'); return; }
+  if (sequence.length===0) { flashSaveStatus('Sequence is empty','var(--err)'); return; }
+  if (savedSequences[name]) {
+    if (!(await appConfirm('A sequence named "'+name+'" already exists.\n\nDo you want to overwrite it?', { title: 'Overwrite sequence', okText: 'Overwrite' }))) { flashSaveStatus('Save cancelled','var(--warn)'); return; }
+  }
+  savedSequences[name] = { steps: JSON.parse(JSON.stringify(sequence)), savedAt: Date.now(), count: sequence.length };
+  persistSaved(); renderSavedList(); selectSaved(name);
+  nameEl.value = '';
+  flashSaveStatus('Saved: '+name, 'var(--ok)');
+}
+
+function loadSelectedSequence() {
+  if (!selectedSavedName || !savedSequences[selectedSavedName]) { flashSaveStatus('Select a sequence first','var(--err)'); return; }
+  sequence = JSON.parse(JSON.stringify(savedSequences[selectedSavedName].steps));
+  renderSequence();
+  flashSaveStatus('Loaded: '+selectedSavedName, 'var(--ok)');
+}
+
+async function deleteSelectedSequence() {
+  if (!selectedSavedName || !savedSequences[selectedSavedName]) { flashSaveStatus('Select a sequence first','var(--err)'); return; }
+  if (!(await appConfirm('Delete "'+selectedSavedName+'"?', { title: 'Delete sequence', okText: 'Delete' }))) return;
+  delete savedSequences[selectedSavedName];
+  selectedSavedName = null;
+  persistSaved(); renderSavedList();
+  flashSaveStatus('Deleted','var(--ok)');
+}
+
+function selectSaved(name) {
+  selectedSavedName = name;
+  document.querySelectorAll('.saved-item').forEach(el => el.classList.toggle('selected', el.dataset.name===name));
+}
+
+function renderSavedList() {
+  const list  = document.getElementById('saved-list');
+  const empty = document.getElementById('saved-empty');
+  const names = Object.keys(savedSequences);
+  if (names.length===0) { empty.style.display=''; list.style.display='none'; return; }
+  empty.style.display = 'none'; list.style.display = '';
+  list.innerHTML = '';
+  names.forEach(name => {
+    const entry = savedSequences[name];
+    const date  = new Date(entry.savedAt);
+    const dateStr = date.toLocaleDateString()+' '+date.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const div = document.createElement('div');
+    div.className = 'saved-item'+(name===selectedSavedName?' selected':'');
+    div.dataset.name = name;
+    div.onclick = () => selectSaved(name);
+    div.ondblclick = () => { selectSaved(name); loadSelectedSequence(); };
+    div.title = 'Double-click to load';
+    div.innerHTML = '<span class="saved-name">'+escHtml(name)+'</span><span class="saved-meta">'+entry.count+' step'+(entry.count!==1?'s':'')+' &bull; '+dateStr+'</span><button class="saved-del" title="Delete" onclick="deleteSavedByName(event,'+JSON.stringify(name)+')"><svg class="ic"><use href="#i-x"/></svg></button>';
+    list.appendChild(div);
+  });
+}
+
+async function deleteSavedByName(e, name) {
+  e.stopPropagation();
+  if (!(await appConfirm('Delete "'+name+'"?', { title: 'Delete sequence', okText: 'Delete' }))) return;
+  delete savedSequences[name];
+  if (selectedSavedName===name) selectedSavedName = null;
+  persistSaved(); renderSavedList();
+  flashSaveStatus('Deleted: '+name,'var(--ok)');
+}
+
+function flashSaveStatus(msg, color) {
+  const el = document.getElementById('save-load-status');
+  el.textContent = msg; el.style.color = color||'var(--ok)';
+  setTimeout(() => el.textContent='', 2500);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function exportSequences() {
+  const defaultName = document.getElementById('save-name').value.trim()||'sequences';
+  const name = await appPrompt('Enter a name for the exported file:', defaultName, { title: 'Export project', okText: 'Export' });
+  if (name===null) return;
+  const fileName = name.trim()||defaultName;
+  const blob = new Blob([JSON.stringify(savedSequences,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=fileName+'.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+function importSequences(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      const count = Object.keys(imported).length;
+      if (await appConfirm('Import ' + count + ' sequence(s)? Same-name sequences will be overwritten.', { title: 'Import project', okText: 'Import' })) {
+        Object.assign(savedSequences, imported);
+        persistSaved(); renderSavedList();
+        document.getElementById('imported-file-name').value = file.name;
+        flashSaveStatus('Imported ' + count + ' sequence(s)', 'var(--ok)');
+      }
+    } catch(err) {
+      flashSaveStatus('Invalid JSON file', 'var(--err)');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// ── Dropdowns in the Robox style. The real <select> stays (hidden): the code still reads
+// its value and its onchange still fires.
+const DD_ARROW = '<svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function closeDropdowns() { document.querySelectorAll('.dd.open, .dd-menu.open').forEach(d => d.classList.remove('open')); }
+function enhanceSelect(sel) {
+  const dd = document.createElement('div'), btn = document.createElement('button');
+  const text = document.createElement('span'), menu = document.createElement('div');
+  dd.className = 'dd'; btn.type = 'button'; btn.className = 'dd-btn'; menu.className = 'dd-menu';
+  sel.parentNode.insertBefore(dd, sel);
+  btn.append(text); btn.insertAdjacentHTML('beforeend', DD_ARROW);
+  dd.append(sel, btn);
+  document.body.appendChild(menu);   // outside the cards: their blur would trap and clip a fixed list
+  const sync = () => { const o = sel.options[sel.selectedIndex]; text.textContent = o ? o.text : ''; };
+  btn.onclick = e => {
+    e.stopPropagation();
+    const wasOpen = dd.classList.contains('open');
+    closeDropdowns();
+    if (wasOpen) return;
+    menu.innerHTML = '';
+    [...sel.options].forEach((o, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'dd-opt' + (i === sel.selectedIndex ? ' selected' : ''); b.textContent = o.text;
+      b.onclick = ev => {
+        ev.stopPropagation(); closeDropdowns();
+        if (i !== sel.selectedIndex) { sel.selectedIndex = i; sel.dispatchEvent(new Event('change')); }
+        sync();
+      };
+      menu.appendChild(b);
+    });
+    dd.classList.add('open'); menu.classList.add('open');
+    // Placed under the box, or above it near the bottom of the window
+    const r = btn.getBoundingClientRect(), h = menu.offsetHeight;
+    menu.style.minWidth = r.width + 'px';
+    menu.style.left = r.left + 'px';
+    menu.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(4, r.top - 4 - h) : r.bottom + 4) + 'px';
+  };
+  sel.addEventListener('change', sync);
+  sync();
+}
+document.querySelectorAll('select').forEach(enhanceSelect);
+document.addEventListener('click', closeDropdowns);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDropdowns(); });
+document.addEventListener('scroll', closeDropdowns, true);
+window.addEventListener('resize', closeDropdowns);
+
+updateThemeBtn();
+loadCorrections();   // the drawing corrections from settings.json, even without the board
+pollStatus(); setInterval(pollStatus, 1000);
+</script>
+<div id="pw-box" class="modal">
+  <form onsubmit="submitPassword(); return false;" class="modal-card">
+    <div class="modal-title">Motor settings <svg class="ic"><use href="#i-lock"/></svg></div>
+    <label>Password:</label><input id="pw-input" type="password" autocomplete="off">
+    <div id="pw-msg"></div>
+    <button type="submit" class="btn-primary btn-pill">Open</button> <button type="button" onclick="closePassword()">Cancel</button>
+  </form>
+</div>
+<div id="dlg-box" class="modal">
+  <form id="dlg-form" class="modal-card">
+    <div id="dlg-title" class="modal-title"></div>
+    <div id="dlg-msg" class="modal-msg"></div>
+    <input id="dlg-input" type="text" autocomplete="off">
+    <div class="modal-actions">
+      <button type="button" id="dlg-cancel">Cancel</button>
+      <button type="submit" id="dlg-ok" class="btn-primary btn-pill">OK</button>
+    </div>
+  </form>
+</div>
+</body>
+</html>

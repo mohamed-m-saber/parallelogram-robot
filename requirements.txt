@@ -1,0 +1,11 @@
+# Robot Arm app (app.py, robot_arm.py): pip install -r requirements.txt
+# Python 3.11 or newer (on Windows, older versions sleep in 15 ms steps: jerky drawing)
+flask
+flask-cors
+numpy
+pyserial
+shapely
+opencv-python-headless   # Picture → G-code (image_to_gcode.py)
+# only for the plotting tools (plot_drawing.py, fit_gcode.py)
+matplotlib
+scipy

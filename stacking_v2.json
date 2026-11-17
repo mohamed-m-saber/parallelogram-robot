@@ -1,0 +1,396 @@
+{
+ "stacking_v2": {
+  "steps": [
+   {
+    "type": "position",
+    "x": 22.91,
+    "y": 0.0,
+    "z": 7.56
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "closed",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 300,
+    "unit": "ms",
+    "ms": 300
+   },
+   {
+    "type": "position",
+    "x": 22.91,
+    "y": 0.0,
+    "z": 3.56,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 22.91,
+    "y": 0.0,
+    "z": 7.56
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.85,
+    "y": 2.27,
+    "z": 11.28
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.85,
+    "y": 2.27,
+    "z": 7.28,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "open",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.85,
+    "y": 2.27,
+    "z": 11.28
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 32.94,
+    "y": 1.84,
+    "z": 7.41
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "closed",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 300,
+    "unit": "ms",
+    "ms": 300
+   },
+   {
+    "type": "position",
+    "x": 32.94,
+    "y": 1.84,
+    "z": 3.41,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 32.94,
+    "y": 1.84,
+    "z": 7.41
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.5,
+    "y": 2.7,
+    "z": 15.21
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.5,
+    "y": 2.7,
+    "z": 11.21,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "open",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.5,
+    "y": 2.7,
+    "z": 15.21
+   },
+   {
+    "type": "delay",
+    "time": 2000,
+    "unit": "ms",
+    "ms": 2000
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "closed",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 300,
+    "unit": "ms",
+    "ms": 300
+   },
+   {
+    "type": "position",
+    "x": 40.5,
+    "y": 2.7,
+    "z": 11.21,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.5,
+    "y": 2.7,
+    "z": 15.21
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 32.94,
+    "y": 1.84,
+    "z": 7.41
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 32.94,
+    "y": 1.84,
+    "z": 3.41,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "open",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 32.94,
+    "y": 1.84,
+    "z": 7.41
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.85,
+    "y": 2.27,
+    "z": 11.28
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "closed",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 300,
+    "unit": "ms",
+    "ms": 300
+   },
+   {
+    "type": "position",
+    "x": 40.85,
+    "y": 2.27,
+    "z": 7.28,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 40.85,
+    "y": 2.27,
+    "z": 11.28
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 22.91,
+    "y": 0.0,
+    "z": 7.56
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 22.91,
+    "y": 0.0,
+    "z": 3.56,
+    "speed": 3.0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "gripper",
+    "gripper_type": 2,
+    "state": "open",
+    "j4": false,
+    "angle": 0
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   },
+   {
+    "type": "position",
+    "x": 22.91,
+    "y": 0.0,
+    "z": 7.56
+   },
+   {
+    "type": "delay",
+    "time": 500,
+    "unit": "ms",
+    "ms": 500
+   }
+  ],
+  "savedAt": 1794480215287,
+  "count": 62
+ }
+}

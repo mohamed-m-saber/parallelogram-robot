@@ -1,0 +1,206 @@
+{
+  "_help": {
+    "robot": "Arm geometry and limits (cm, degrees). Only change after measuring the arm.",
+    "robot.tool_out_cm / tool_dz_cm": "Pen tip relative to the wrist pivot: outwards, and up (negative = below).",
+    "robot.motor_dir": "Sign per joint, joint angle -> motor angle. Must match the board.",
+    "robot.paper_points_cm": "Paper level: 4 points [X, Y, Z] (cm, the arm's own frame; null = not measured) where the pen touched the paper, e.g. the corners of the drawing area. The pen follows the tilt (and twist) of the paper through them. Set from the dashboard (Paper level).",
+    "robot.paper_level_strength": "Paper level: how much of the measured height difference the pen follows. 1 = all, 0.5 = half, 0 = off.",
+    "robot.paper_same_spot_cm / paper_max_diff_cm": "Paper level: a point this close to another one, or this much higher or lower than the others (pen not on the paper), is refused.",
+    "motion": "Planner and arrival settings. Speeds cm/s, accelerations cm/s2, joint speeds rad/s.",
+    "motion.corner_stop_deg": "Exact stop (and encoder wait) at corners sharper than this; gentler bends are blended.",
+    "motion.joint_speed_rad_s": "Speed of joint moves: the default of the Forward Kinematics tab's Joint speed field, and approach moves.",
+    "motion.arrive_tol_deg / arrive_timeout_s": "A move counts as arrived when every joint is this close; give up waiting after this.",
+    "motion.settle_*": "End of a pen-down stroke: wait until joints are within settle_tol_deg or have stopped moving, at most settle_max_s.",
+    "drawing": "Corrections for the slack between motors and pen (set from the dashboard: Play, Sideways, Lag).",
+    "drawing.play_mm": "Towards/away slack at the pen (mm). Targets are shifted by half of it in the direction of travel. 0 = off.",
+    "drawing.side_play_mm": "Sideways (base joint) slack at the pen (mm), same treatment. 0 = off.",
+    "drawing.lag_s": "Lead compensation for motors that follow late (s). 0 = off (motors tuned 2026-10-28: lag ~0.08 s, not needed).",
+    "drawing.joint_lead_s": "Extra lead per joint J1, J2, J3 (s) so all joints arrive together at fast drawing speeds. Measured 2026-11-05 at 50 mm/s: J1 70, J2 60, J3 58 ms late, which pushed fast lines ~0.3 mm sideways (forward and return fill lines in opposite directions). 0, 0, 0 = off.",
+    "drawing.close_blend_mm": "Closed shapes (pupils, circles): the last this many mm of a stroke that ends where it started are bent onto its start point, so the play correction does not leave a gap. 0 = off.",
+    "drawing.joint_lead_max_deg": "Largest extra lead per joint (degrees), so fast pen-up moves are not affected much.",
+    "motors": "Written into the motors whenever the board connects. acc/dec: the motors' own move ramps (null = leave). gains: per joint, null = leave.",
+    "motors.original_gains": "The gains first read from the motors, for 'Restore original'. Filled in automatically.",
+    "motors.max_torque_nm": "Any joint above this torque switches the motors off.",
+    "gain_tuning": "Limits for the Motor gains row and the step test on the dashboard.",
+    "app.server_port": "The dashboard is at http://127.0.0.1:<server_port>/ (not 5000: macOS uses that port for AirPlay).",
+    "app.board_port": "null = find the board by its USB ID (1209:0004). Set a port (e.g. \"COM5\" or \"/dev/ttyACM0\") only if it is not found.",
+    "app.settings_password_sha256": "The Motor settings page password, stored scrambled (SHA-256). Change it with:  python3 app.py --set-password NEWPASSWORD",
+    "image_to_gcode": "Picture -> G-code (G-code page, or python3 image_to_gcode.py picture.jpg): defaults. size_mm: fits a square this big. fill_mm: fill line spacing, 0 = outlines only. photo_dark_percent: for photos, how dark parts must be to become black (% of the face; higher = more black). With a face, the background is left out and the picture is cropped to head and shoulders. stencil: Stencil style (bold black shapes, for photos and line drawings), always used (no box on the G-code page). photo_dark_percent is not on the G-code page any more, only here. fill_feed_mm_min: speed of the fill lines (outlines and details use feed_mm_min).",
+    "image_to_gcode.small_mm": "Pictures: lines shorter than this (mm) count as small lines (eyelids, nose, small marks). 0 = no special treatment.",
+    "image_to_gcode.small_feed_mm_min": "Pictures: small lines are drawn at this speed (mm/min) when it is slower than the line speed.",
+    "image_to_gcode.small_retrace": "Pictures: small lines are drawn there and back in one pen-down, so they come out complete and dark (true / false).",
+    "image_to_gcode.rotate_deg": "G-code page: the Rotate XY the arm draws with (start value of the box; 0 / 90 / 180 / 270).",
+    "image_to_gcode.preview_rotate_deg": "G-code page: the top-view preview shows the drawing turned as if at this rotation, while the arm draws at the Rotate XY box. Same as rotate_deg = the preview shows what the arm draws.",
+    "image_to_gcode.start_at_first_line": "G-code page: start value of the \"First line starts at the origin\" box. true = the drawing is moved so its first line starts where the pen was put (the origin); false = the origin is the G-code's 0,0 (a picture's lower-left corner).",
+    "sequence.auto_delay_ms": "Sequence tab, Delay button on: every step you record gets a delay of this many ms after it.",
+    "sequence.approach_cm": "Sequence tab, Approach button on: Record Position records 3 steps — this many cm above the point, the point, and above it again.",
+    "boxing": "G-code page, Boxing button: the pen goes round a rectangle around the drawing, height_cm above the G-code origin's Z (not touching the paper), at speed_cm_s, so you can check the paper fits.",
+    "io": "Sequence tab inputs/outputs on the arm driver board (firmware 1.3.0.0: GPIO_OUT 0xD1B8, GPIO_IN 0xD1B9). do_pins / di_pins: the pin names, one per register bit, bit 0 first.",
+    "io.reg_*": "Board register addresses, e.g. \"0xD1B8\" (null = this board firmware doesn't have it; those steps are refused). reg_do / reg_di: one bit per pin. reg_bytes: their size, 1 (u8) or 2 (u16). reg_alarm: u8. reg_j4_angle: f32 degrees.",
+    "io.while_poll_s": "WHILE steps: how often the input is read (s).",
+    "io.gripper_pin": "The output the gripper / suction cup is wired to (a name from do_pins, PB10). Closed / on = high. Kept for the gripper only: not offered as a normal output."
+  },
+  "app": {
+    "server_port": 5050,
+    "board_port": null,
+    "settings_password_sha256": "585ff9559dbaf28acacaee26dff80e33f3e82dbe668a0d9d49f5ea06b6f2644e"
+  },
+  "robot": {
+    "link1_cm": 17.5,
+    "link2_cm": 17.5,
+    "base_height_cm": 17.615,
+    "tool_out_cm": 10.2855,
+    "tool_dz_cm": -5.0,
+    "joint_limits_deg": {
+      "theta1": [-90.0, 90.0],
+      "theta2": [-10.0, 98.0],
+      "theta3": [-2.0, 100.0]
+    },
+    "j3_minus_j2_max_deg": 55.0,
+    "motor_dir": [1, -1, 1],
+    "paper_points_cm": [
+      [24.928, -3.242, 3.313],
+      [24.897, 7.94, 3.234],
+      [36.362, 7.231, 3.115],
+      [36.153, -4.628, 3.225]
+    ],
+    "paper_same_spot_cm": 1.5,
+    "paper_max_diff_cm": 1.5,
+    "paper_level_strength": 0.8
+  },
+  "motion": {
+    "tool_speed_cm_s": 50.0,
+    "tool_accel_cm_s2": 1500.0,
+    "tool_decel_cm_s2": 1500.0,
+    "junction_dev_cm": 0.001,
+    "corner_stop_deg": 30.0,
+    "waypoint_rate_hz": 100.0,
+    "vel_headroom": 1.5,
+    "vel_min_rad_s": 0.3,
+    "vel_max_rad_s": 3.8,
+    "joint_speed_rad_s": 2.0,
+    "home_speed_rad_s": 1.0,
+    "arrive_tol_deg": 0.1,
+    "arrive_timeout_s": 3.0,
+    "settle_tol_deg": 0.02,
+    "settle_still_deg": 0.005,
+    "settle_still_s": 0.2,
+    "settle_max_s": 1.0,
+    "path_check_step_cm": 0.5,
+    "jog_margin_cm": 0.3,
+    "approach_dip_tol_cm": 0.1
+  },
+  "drawing": {
+    "play_mm": 0.3,
+    "side_play_mm": 0.3,
+    "side_ref_cm": 30.0,
+    "lag_s": 0.0,
+    "lag_max_deg": 3.0,
+    "lag_fade_cm_s": [4.0, 8.0],
+    "play_switch_s": 0.3,
+    "reverse_mm": 0.3,
+    "flip_mm": 0.0,
+    "close_blend_mm": 2.0,
+    "joint_lead_s": [0.011, 0.0, 0.002],
+    "joint_lead_max_deg": 0.5
+  },
+  "motors": {
+    "acc": 100.0,
+    "dec": 100.0,
+    "ramp_max": 100.0,
+    "gains": [
+      {
+        "kp_asr": 0.00384,
+        "ki_asr": 0.002,
+        "kp_apr": 650.0,
+        "ki_apr": 0.0
+      },
+      {
+        "kp_asr": 0.00384,
+        "ki_asr": 0.002,
+        "kp_apr": 864.0,
+        "ki_apr": 0.0
+      },
+      {
+        "kp_asr": 0.00384,
+        "ki_asr": 0.002,
+        "kp_apr": 864.0,
+        "ki_apr": 0.0
+      }
+    ],
+    "original_gains": [
+      {
+        "kp_asr": 0.00384,
+        "ki_asr": 0.002,
+        "kp_apr": 54.0,
+        "ki_apr": 0.0
+      },
+      {
+        "kp_asr": 0.00384,
+        "ki_asr": 0.002,
+        "kp_apr": 54.0,
+        "ki_apr": 0.0
+      },
+      {
+        "kp_asr": 0.00384,
+        "ki_asr": 0.002,
+        "kp_apr": 54.0,
+        "ki_apr": 0.0
+      }
+    ],
+    "can_timeout": 0,
+    "max_torque_nm": 20.0
+  },
+  "gain_tuning": {
+    "max_step_factor": 2.0,
+    "first_ki_apr_share": 0.05,
+    "step_max_deg": 3.0,
+    "step_hold_s": 1.5,
+    "step_speed_rad_s": 2.0,
+    "runaway_deg": 1.0
+  },
+  "image_to_gcode": {
+    "size_mm": 150.0,
+    "fill_mm": 0.5,
+    "fill_angle_deg": 45.0,
+    "photo_dark_percent": 16.0,
+    "feed_mm_min": 1000.0,
+    "fill_feed_mm_min": 1000.0,
+    "stencil": true,
+    "small_mm": 6.0,
+    "small_feed_mm_min": 200.0,
+    "small_retrace": true,
+    "rotate_deg": 90,
+    "preview_rotate_deg": 270,
+    "start_at_first_line": true
+  },
+  "boxing": {
+    "height_cm": 2.0,
+    "speed_cm_s": 3.0
+  },
+  "sequence": {
+    "approach_cm": 4.0,
+    "auto_delay_ms": 500
+  },
+  "io": {
+    "do_pins": [
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15"
+    ],
+    "di_pins": [
+      "PA9",
+      "PA10",
+      "PA15"
+    ],
+    "gripper_pin": "PB10",
+    "reg_do": "0xD1B8",
+    "reg_di": "0xD1B9",
+    "reg_bytes": 1,
+    "reg_alarm": null,
+    "reg_j4_angle": null,
+    "while_poll_s": 0.02
+  }
+}

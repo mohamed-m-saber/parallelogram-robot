@@ -1,0 +1,20 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+
+# Written by the app while it runs (logs, recorded drawings, tuning data)
+robot_log.txt
+server_output.txt
+track.csv
+tracks/
+gain_step.csv
+gain_tuning_log.csv
+
+# Generated: preview plots, the package for other computers (make_package.py)
+plots/
+RobotArm/
+RobotArm.zip
+
+# Personal editor / Claude settings
+.claude/
