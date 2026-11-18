@@ -25,7 +25,7 @@
     "app.server_port": "The dashboard is at http://127.0.0.1:<server_port>/ (not 5000: macOS uses that port for AirPlay).",
     "app.board_port": "null = find the board by its USB ID (1209:0004). Set a port (e.g. \"COM5\" or \"/dev/ttyACM0\") only if it is not found.",
     "app.settings_password_sha256": "The Motor settings page password, stored scrambled (SHA-256). Change it with:  python3 app.py --set-password NEWPASSWORD",
-    "image_to_gcode": "Picture -> G-code (G-code page, or python3 image_to_gcode.py picture.jpg): defaults. size_mm: fits a square this big. fill_mm: fill line spacing, 0 = outlines only. photo_dark_percent: for photos, how dark parts must be to become black (% of the face; higher = more black). With a face, the background is left out and the picture is cropped to head and shoulders. stencil: Stencil style (bold black shapes, for photos and line drawings), always used (no box on the G-code page). photo_dark_percent is not on the G-code page any more, only here. fill_feed_mm_min: speed of the fill lines (outlines and details use feed_mm_min).",
+    "image_to_gcode": "Picture -> G-code (G-code page, or python3 image_to_gcode.py picture.jpg): defaults. size_mm: fits a square this big. fill_mm: fill line spacing, 0 = outlines only. photo_dark_percent: for photos, how dark parts must be to become black (% of the face; higher = more black). With a face, the background is left out and the picture is cropped to head and shoulders. stencil: Stencil style (bold black shapes, for photos and line drawings), always used (no box on the G-code page). photo_dark_percent is not on the G-code page any more, only here. fill_feed_mm_min: speed of the fill lines (outlines and details use feed_mm_min). drawing_dense_fill: for black-and-white drawings, fill the places full of lines (hair, beard) solid black (off: it filled over hair curls and eyes).",
     "image_to_gcode.small_mm": "Pictures: lines shorter than this (mm) count as small lines (eyelids, nose, small marks). 0 = no special treatment.",
     "image_to_gcode.small_feed_mm_min": "Pictures: small lines are drawn at this speed (mm/min) when it is slower than the line speed.",
     "image_to_gcode.small_retrace": "Pictures: small lines are drawn there and back in one pen-down, so they come out complete and dark (true / false).",
@@ -172,7 +172,8 @@
     "small_retrace": true,
     "rotate_deg": 90,
     "preview_rotate_deg": 270,
-    "start_at_first_line": true
+    "start_at_first_line": true,
+    "drawing_dense_fill": false
   },
   "boxing": {
     "height_cm": 2.0,

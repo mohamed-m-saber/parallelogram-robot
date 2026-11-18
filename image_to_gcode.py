@@ -53,7 +53,8 @@ STENCIL_DENSE = 0.45, 0.6, 2.5     # stencil, drawings: where lines cover more t
 FACE_MODEL = os.path.join(HERE, "face_detection_yunet.onnx")   # face finder (OpenCV Zoo YuNet, MIT licence)
 DEFAULTS = {"size_mm": 150.0, "fill_mm": 0.5, "fill_angle_deg": 45.0, "photo_dark_percent": 16.0,
             "feed_mm_min": 1000.0, "fill_feed_mm_min": 1000.0, "stencil": True,
-            "small_mm": 6.0, "small_feed_mm_min": 200.0, "small_retrace": True}
+            "small_mm": 6.0, "small_feed_mm_min": 200.0, "small_retrace": True,
+            "drawing_dense_fill": False}
 
 
 def load_defaults():
@@ -166,7 +167,7 @@ def _photo_stencil(gray, face, person, px_per_mm):
             | _clean(body & (dark | shadow), s2 * px_per_mm, (a2 * px_per_mm) ** 2))
 
 
-def _black_mask(data, dark_percent, stencil=False, size_mm=100.0):
+def _black_mask(data, dark_percent, stencil=False, size_mm=100.0, dense_fill=False):
     """Picture file bytes → (black mask, person mask or None, 'drawing' / 'portrait' / 'photo'),
     at work size. Portrait = a photo with a face: background left out, cropped to head and shoulders."""
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED) if data else None
@@ -193,8 +194,8 @@ def _black_mask(data, dark_percent, stencil=False, size_mm=100.0):
         for side in (black[:band], black[-band:], black[:, :band].T, black[:, -band:].T):
             if side.any(axis=0).mean() > 0.6:
                 side[:] = False
-        if stencil and black.any():
-            ys, xs = np.nonzero(black)
+        if stencil and dense_fill and black.any():           # off by default: it filled over the
+            ys, xs = np.nonzero(black)                           # curls of inked hair and the eyes
             black |= _dense_areas(black, max(np.ptp(xs), np.ptp(ys), 1) / size_mm)
         person, kind = (_resize(alpha, k, True) if alpha is not None else None), "drawing"
     else:
@@ -864,7 +865,7 @@ def convert(data, name="picture", size_mm=None, fill_mm=None, fill_angle_deg=Non
         raise ValueError("Size must be 5–400 mm, fill 0–20 mm (0 = outlines only), dark 1–99 %, feed 10–5000 mm/min, "
                          "fill speed 10–10000 mm/min")
 
-    black, person, kind = _black_mask(data, dark, stencil, size_mm)
+    black, person, kind = _black_mask(data, dark, stencil, size_mm, bool(o.get("drawing_dense_fill", False)))
     H, W = black.shape
     if not black.any():
         raise ValueError("No black shapes found in the picture" + (" (try a higher dark %)" if kind != "drawing" else ""))
