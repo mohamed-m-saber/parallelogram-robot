@@ -766,9 +766,9 @@ label.inline input[type="number"] { width: 58px; margin: 0; height: 30px; }
           </div>
           <div class="row" style="font-size:11px;" title="Changing a value converts the last picture again">
             <label>Picture: size</label><input id="gc-img-size" type="number" step="5" min="5" onchange="gcConvertImage()" style="width:58px;"><label>mm,</label>
-            <label title="Speed of the lines and outlines (most of a line drawing). Higher is faster but small details get less exact.">lines at F</label><input id="gc-img-feed" type="number" step="100" min="10" max="5000" onchange="gcConvertImage()" style="width:66px;"><label>mm/min,</label>
+            <label title="Speed of the lines and outlines (most of a line drawing) of any G-code made by Picture → G-code, also a saved one loaded again: used when it is run. Higher is faster but small details get less exact.">lines at F</label><input id="gc-img-feed" type="number" step="100" min="10" max="5000" onchange="gcSpeedChanged()" style="width:66px;"><label>mm/min,</label>
             <label>fill lines every</label><input id="gc-img-fill" type="number" step="0.1" min="0" onchange="gcConvertImage()" style="width:58px;"><label>mm (0 = outlines only),</label>
-            <label title="Speed of the fill lines (long straight lines). Outlines and small details are drawn at the normal speed (F in the G-code).">at F</label><input id="gc-img-fill-feed" type="number" step="100" min="10" max="10000" onchange="gcConvertImage()" style="width:66px;"><label>mm/min</label>
+            <label title="Speed of the fill lines of any G-code made by Picture → G-code, also a saved one loaded again: used when it is run.">at F</label><input id="gc-img-fill-feed" type="number" step="100" min="10" max="10000" onchange="gcSpeedChanged()" style="width:66px;"><label>mm/min</label>
           </div>
           <textarea id="gc-text" spellcheck="false" placeholder="Paste G-code here, e.g.&#10;G21 G90&#10;G0 X0 Y0 Z5&#10;G1 Z0 F600&#10;G1 X50 Y0&#10;G2 X50 Y50 I0 J25&#10;G1 X0 Y50&#10;G1 X0 Y0&#10;G0 Z5"></textarea>
         </fieldset>
@@ -1033,6 +1033,11 @@ function gcLoadImage(event) {
   gcConvertImage();
 }
 
+// A speed box changed: nothing to convert again, the speeds are used when the G-code is run
+function gcSpeedChanged() {
+  if (document.getElementById('gc-text').value.trim()) gcConvert();
+}
+
 async function gcConvertImage() {
   if (!gcImage) return;
   const form = new FormData();
@@ -1096,7 +1101,26 @@ function gcOptions() {
     arcSegCm: Math.max(0.02, num('gc-arc-seg', 2) / 10),
     pInMs: document.getElementById('gc-p-unit').value === 'ms',
     firstLine: document.getElementById('gc-first-line').checked,
+    // "lines at F" / "fill at F" boxes: the speeds of G-code made by Picture → G-code (cm/s)
+    lineF: Math.min(5000, num('gc-img-feed', 0)) / 600 || null,
+    fillF: Math.min(10000, num('gc-img-fill-feed', 0)) / 600 || null,
   };
+}
+
+// A Picture → G-code file's own speeds (F numbers as written): the most used speed of its drawing
+// moves (lines) and the header's "fill lines at F" (null when fill and lines had the same speed).
+function gcConverterSpeeds(text) {
+  const count = {};
+  let f = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const l = raw.replace(/;.*$/, '').toUpperCase();
+    const m = l.match(/F\s*([\d.]+)/);
+    if (m) f = parseFloat(m[1]);
+    if (/^G0?1\b/.test(l.trim()) && /[XY]/.test(l) && f !== null) count[f] = (count[f] || 0) + 1;
+  }
+  const line = Object.keys(count).length ? +Object.keys(count).reduce((a, b) => count[a] >= count[b] ? a : b) : null;
+  const h = text.match(/fill lines at F([\d.]+)/);
+  return { line, fill: h ? parseFloat(h[1]) : null };
 }
 
 // Where the G-code's first drawn line starts (G-code frame, cm), or null: the first feed move
@@ -1136,15 +1160,33 @@ function gcParse(text, o) {
     const r = toRobot(target);
     if (lastRobot && r.x === lastRobot.x && r.y === lastRobot.y && r.z === lastRobot.z) return;
     const step = { type: 'position', x: r.x, y: r.y, z: r.z };
-    if (!rapid && o.useF && feed) step.speed = r3(feed);
+    if (!rapid && o.useF && feed) step.speed = r3(moveSpeed(target));
     stepPts[steps.length] = r;
     steps.push(step);
     if (lastRobot) segs.push({ a: lastRobot, b: r, rapid });
     lastRobot = r;
   };
 
+  // G-code made by Picture → G-code: its line and fill moves get the speeds of the boxes
+  // (each speed change there says "; line", "; fill" or "; small"; older files without these
+  // words: the most used drawing speed counts as lines, the header's "fill lines at F" as fill)
+  const conv = /by image_to_gcode\.py/.test(text) && (o.lineF || o.fillF) ? gcConverterSpeeds(text) : null;
+  let kind = null, fileF = null;
+  const moveSpeed = target => {
+    if (!conv || (target.x === pos.x && target.y === pos.y)) return feed;   // pen up / down: as written
+    const k = kind || (conv.fill !== null && fileF === conv.fill ? 'fill' : fileF === conv.line ? 'line' : 'small');
+    if (k === 'fill' && o.fillF) return o.fillF;
+    if (k === 'line' && o.lineF) return o.lineF;
+    if (k === 'small' && o.lineF) return Math.min(feed, o.lineF);   // short lines: never faster than lines
+    return feed;
+  };
+
   const lines = text.split(/\r?\n/);
   for (let ln = 0; ln < lines.length; ln++) {
+    if (conv) {
+      const tag = lines[ln].match(/;\s*(line|fill|small)\b/i);
+      if (tag) kind = tag[1].toLowerCase();
+    }
     const line = lines[ln].replace(/\(.*?\)/g, '').replace(/;.*$/, '').trim().toUpperCase();
     if (!line || line.startsWith('%')) continue;
 
@@ -1166,7 +1208,7 @@ function gcParse(text, o) {
       else if (g === 18 || g === 19) warnings.add('G18/G19 (arcs outside XY plane) not supported — arcs treated as XY');
       else warnings.add('G' + g + ' ignored (line ' + (ln + 1) + ')');
     }
-    if ('F' in words) feed = words.F * unitCm / 60;   // units/min → cm/s
+    if ('F' in words) { feed = words.F * unitCm / 60; fileF = words.F; }   // units/min → cm/s
 
     for (const m of ms) {
       if (m === 2 || m === 30) stop = true;

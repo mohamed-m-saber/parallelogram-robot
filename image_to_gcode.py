@@ -961,9 +961,12 @@ def convert(data, name="picture", size_mm=None, fill_mm=None, fill_angle_deg=Non
         out += [f"G0 X{f(s[0][0])} Y{f(s[0][1])}", "G1 Z0 F300"]
         last = None
         for (px, py), fl in zip(s[1:], fs):
+            # the kind is written with each speed change: the dashboard's speed boxes set the
+            # line / fill speed of these moves when the G-code is run (also from a saved file)
+            kind = "fill" if fl else ("small" if sm else "line")
             v = fill_feed if fl else (min(feed, small_feed) if sm else feed)
-            out.append(f"G1 X{f(px)} Y{f(py)}" + (f" F{v:g}" if v != last else ""))
-            last = v
+            out.append(f"G1 X{f(px)} Y{f(py)}" + (f" F{v:g} ; {kind}" if (v, kind) != last else ""))
+            last = (v, kind)
         out.append("G0 Z5")
     out += ["", "G0 X0 Y-10   ; Move clear of the drawing", "M30         ; End program"]
     # rough time as fit_gcode.py: drawing at the feed + ~2.5 s per stroke (pen down, settle, lift, travel)
