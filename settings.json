@@ -80,7 +80,7 @@
     "vel_max_rad_s": 3.8,
     "joint_speed_rad_s": 2.0,
     "home_speed_rad_s": 1.0,
-    "arrive_tol_deg": 0.1,
+    "arrive_tol_deg": 0.2,
     "arrive_timeout_s": 3.0,
     "settle_tol_deg": 0.02,
     "settle_still_deg": 0.005,
