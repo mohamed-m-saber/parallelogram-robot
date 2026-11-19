@@ -13,7 +13,7 @@ import os, sys, subprocess, venv
 HERE = os.path.dirname(os.path.abspath(__file__))
 VENV = os.path.join(HERE, ".venv")
 PY = os.path.join(VENV, "Scripts", "python.exe") if os.name == "nt" else os.path.join(VENV, "bin", "python")
-MODULES = "flask, flask_cors, numpy, serial, shapely, cv2, matplotlib, scipy"   # what requirements.txt installs
+MODULES = "flask, flask_cors, numpy, serial, shapely, cv2"   # what the app needs (matplotlib/scipy: plotting tools only)
 ENV = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}   # e.g. ROS adds its own
 
 
