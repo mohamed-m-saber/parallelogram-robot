@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Puts a "Robot Arm" icon on the desktop that starts robot_arm.py (server + dashboard).
+Puts an "ArmX" icon on the desktop that starts robot_arm.py (server + dashboard).
 Run it once on each computer, with the Python that has the packages (pip install -r requirements.txt):
     Linux / macOS:  python3 make_shortcut.py        Windows:  py make_shortcut.py
-Linux: also adds it to the applications menu. macOS: makes "Robot Arm.app" on the desktop.
+Linux: also adds it to the applications menu. macOS: makes "ArmX.app" on the desktop.
 """
 import os, sys, subprocess, plistlib, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAUNCHER = os.path.join(HERE, "robot_arm.py")
-NAME = "Robot Arm"
+NAME = "ArmX"
 
 
 def linux():
@@ -43,7 +43,10 @@ def windows():
           "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($p)\n"
           f"$s.TargetPath = {q(exe)}\n$s.Arguments = {q(chr(34) + LAUNCHER + chr(34))}\n"
           f"$s.WorkingDirectory = {q(HERE)}\n$s.IconLocation = {q(os.path.join(HERE, 'icon.ico'))}\n"
-          "$s.Description = 'Robot Arm dashboard'\n$s.Save()\nWrite-Output $p\n")
+          "$s.Description = 'ArmX - drawing arm dashboard'\n$s.Save()\n"
+          # the icon of older versions ("Robot Arm") goes, so there is only one
+          "$old = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Robot Arm.lnk'\n"
+          "if (Test-Path $old) { Remove-Item $old }\nWrite-Output $p\n")
     script = os.path.join(HERE, "make_shortcut.ps1")
     with open(script, "w", encoding="utf-8-sig") as f:                 # BOM: PowerShell reads it as UTF-8
         f.write(ps)

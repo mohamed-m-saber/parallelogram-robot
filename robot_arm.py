@@ -20,7 +20,7 @@ def show_error(text):
     try:
         import tkinter, tkinter.messagebox
         root = tkinter.Tk(); root.withdraw()
-        tkinter.messagebox.showerror("Robot Arm", text)
+        tkinter.messagebox.showerror("ArmX", text)
     except Exception:
         print(text)
 

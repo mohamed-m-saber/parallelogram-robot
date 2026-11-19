@@ -5,7 +5,7 @@ or install_linux.sh (those first make sure Python is there). Each step is skippe
 already done, so it is safe to run again (for example after moving the folder):
   1. a private Python environment in .venv (the computer's own Python is not changed)
   2. the packages from requirements.txt, only if one is missing
-  3. the "Robot Arm" icon on the desktop
+  3. the "ArmX" icon on the desktop
   4. Linux: permission to use the board's USB port (the dialout group)
 """
 import os, sys, subprocess, venv
@@ -33,7 +33,7 @@ def fail(text):
 need = (3, 11) if os.name == "nt" else (3, 9)
 if sys.version_info < need:
     fail(f"Python {need[0]}.{need[1]} or newer is needed (this is {sys.version.split()[0]})")
-print(f"Robot Arm installer — folder {HERE}, Python {sys.version.split()[0]}")
+print(f"ArmX installer — folder {HERE}, Python {sys.version.split()[0]}")
 
 step("Python environment (.venv)")
 if os.path.exists(PY) and subprocess.run([PY, "-c", "pass"], env=ENV).returncode == 0:
@@ -77,4 +77,4 @@ if sys.platform.startswith("linux"):
     except KeyError:
         print("   (no dialout group on this system — skipped)")
 
-print("\nDone. Start it with the Robot Arm icon on the desktop.")
+print("\nDone. Start it with the ArmX icon on the desktop.")

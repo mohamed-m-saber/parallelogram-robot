@@ -1,5 +1,5 @@
 @echo off
-rem Robot Arm installer for Windows. Double-click it.
+rem ArmX (robot arm) installer for Windows. Double-click it.
 chcp 65001 >nul
 cd /d "%~dp0"
 set "PY="

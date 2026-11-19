@@ -15,6 +15,7 @@ gain_tuning_log.csv
 plots/
 RobotArm/
 RobotArm.zip
+ArmX_Windows.zip
 
 # Personal editor / Claude settings
 .claude/

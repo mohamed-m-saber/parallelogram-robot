@@ -1,5 +1,5 @@
-ROBOT ARM — installation
-========================
+ArmX (ROBOT ARM) — installation
+================================
 
 1. Unzip this folder where it should stay (e.g. Documents). If you move it later, run the installer again.
 2. Run the installer for your computer (it needs the internet the first time):
@@ -11,11 +11,11 @@ ROBOT ARM — installation
    Linux   : right-click  install_linux.sh → Run as a Program
              (or in a terminal:  bash install_linux.sh)
 
-   It installs Python if needed, the packages, and puts a "Robot Arm" icon on the desktop.
+   It installs Python if needed, the packages, and puts an "ArmX" icon on the desktop.
    Anything already installed is skipped, so running it again is safe.
 
 3. Plug in the arm driver board (USB) and switch on the motor power.
-4. Click the Robot Arm icon. The dashboard opens in the browser and the board is found by itself.
+4. Click the ArmX icon. The dashboard opens in the browser and the board is found by itself.
    Press HOME to switch the motors on. FEEDBACK shows everything the board and motors report.
    Quit (bottom of the sidebar) switches the motors off and closes the app.
 
