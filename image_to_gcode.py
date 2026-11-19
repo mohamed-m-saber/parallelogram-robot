@@ -26,6 +26,7 @@ WORK_PX = 800          # photos: the picture's longer side is scaled to this man
 LINE_PX = 1200         # drawings: the same (more pixels: smoother middle lines)
 RING_MAX_MM = 3.0     # drawings: black shapes narrower than this are filled with rings along their outline (no zig-zag)
 DOT_MAX_MM, DOT_ASPECT = 8.0, 1.8   # drawings: compact black spots up to this size (pupils) are drawn round: circle + straight lines
+PUPIL_SAME_RATIO = 0.6             # drawings: two pupils at least this × as big as each other are drawn the same size
 SPOT_MIN_MM = 1.0                   # drawings: small round spots count as filled (pupils) only when at least this thick
 NAME_DOT_MM = 5.0                 # name: solid round dots up to this size (letter holes) → small circles
 NAME_GAP, NAME_MAX = 0.02, 0.25   # name band: white rows (part of the picture height) under it; its bottom within the top 25 %
@@ -463,13 +464,27 @@ def _round_dots(area, px_per_mm, spacing, angle_deg=45.0):
         comp[1:-1, 1:-1] = lab[y:y + h, x:x + w] == i
         cs = cv2.findContours(comp, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]
         solid = np.zeros_like(comp)
-        cv2.drawContours(solid, cs, -1, 1, -1)              # the highlight (white dot) filled in
+        # the highlight (white dot) filled in, also when it sits on the spot's edge and cuts a
+        # notch into it instead of a hole (that pupil came out much smaller than the other one)
+        cv2.drawContours(solid, [cv2.convexHull(c) for c in cs], -1, 1, -1)
         dist = cv2.distanceTransform(solid, cv2.DIST_L2, 5)
         r = float(dist.max()) - 0.5
         if r < 0.5 * px_per_mm:                              # smaller than 1 mm across: leave as it is
             continue
         cy, cx = np.unravel_index(int(np.argmax(dist)), dist.shape)
-        cx, cy = cx + x - 1, cy + y - 1
+        circles.append((cx + x - 1, cy + y - 1, r, h < 0.92 * w))   # cut flat by the eyelids?
+        # the whole spot goes: its corners outside the circle would otherwise be outlined
+        # and draw the rectangle around the round pupil again
+        keep[lab == i] = False
+    # the two pupils of a face are drawn the same size (the bigger one: a pupil comes out smaller
+    # when the eyelid or the highlight cuts into its spot, never bigger)
+    if circles:
+        eyes = _eyes(circles)
+        if len(eyes) == 2 and min(e[2] for e in eyes) >= PUPIL_SAME_RATIO * max(e[2] for e in eyes):
+            rr = max(e[2] for e in eyes)
+            circles = [(cx, cy, rr, cut) if (cx, cy, r, cut) in eyes else (cx, cy, r, cut)
+                       for cx, cy, r, cut in circles]
+    for cx, cy, r, _ in circles:
         # straight parallel lines across the circle (fill angle), back and forth
         a = math.radians(angle_deg)
         d, nrm = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
@@ -491,10 +506,6 @@ def _round_dots(area, px_per_mm, spacing, angle_deg=45.0):
             pts = [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n))
                    for k in range(n + 1)]
         dots.append(np.array(pts, float))
-        circles.append((cx, cy, r, h < 0.92 * w))       # cut flat by the eyelids?
-        # the whole spot goes: its corners outside the circle would otherwise be outlined
-        # and draw the rectangle around the round pupil again
-        keep[lab == i] = False
     return keep, dots, circles
 
 
