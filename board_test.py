@@ -4,8 +4,8 @@ Do not run it while app.py is connected (two programs on one port mix their answ
 import struct, sys
 import app as A
 
-port = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyACM0"
-b = A._Board(A._find_port(port))
+port = sys.argv[1] if len(sys.argv) > 1 else A._find_board()
+b = A._Board(port)
 A.bus = b
 did = struct.unpack("<H", b.read(A.R_DEVICE_ID, 2))[0]
 d = b.read(A.R_STATE, A.STATE_LEN)
